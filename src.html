@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>霧、雨和雪是怎樣形成的？｜互動學習</title>
+<style>
+:root{
+  --panel:rgba(13,19,27,.66);
+  --line:rgba(255,255,255,.10);
+  --txt:#eef2f6;
+  --mute:#a9b4c0;
+  --accent:#ffcf5a;
+  --arrow:#ef5a4c;
+  --ok:#3fbf7f;
+  --bad:#e5544b;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1118;color:var(--txt);font-family:var(--font);-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.panel{background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+
+/* header */
+header{position:fixed;left:16px;right:16px;top:14px;display:flex;align-items:center;gap:14px;z-index:35;pointer-events:none}
+header .brand{pointer-events:auto;padding:9px 16px;display:flex;flex-direction:column;line-height:1.25}
+header .brand b{font-size:17px;letter-spacing:.04em}
+header .brand span{font-size:12px;color:var(--mute)}
+.tabs{pointer-events:auto;display:flex;padding:4px;gap:2px}
+.tabs button{padding:8px 16px;border-radius:8px;font-size:14px;color:var(--mute);transition:.2s}
+.tabs button.on{background:rgba(255,255,255,.12);color:#fff}
+.tabs button:hover{color:#fff}
+header .sp{flex:1}
+.iconbtn{pointer-events:auto;padding:9px 14px;font-size:13px;color:var(--mute)}
+.iconbtn.on{color:#fff}
+
+/* labels in 3D */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:5}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:13.5px;padding:4px 10px;border-radius:6px;background:rgba(10,16,24,.55);border:1px solid rgba(255,255,255,.14);color:#fff;opacity:0;transition:opacity .6s;transform-origin:50% 100%}
+.lbl::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:18px;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0))}
+.lbl.show{opacity:1}
+.lbl.cold{border-color:rgba(140,210,255,.55);color:#d9f1ff}
+.lbl.warm{border-color:rgba(255,160,110,.6);color:#ffe2d2}
+
+/* step panel */
+#learn{position:fixed;left:16px;bottom:16px;width:min(520px,calc(100vw - 32px));z-index:10;padding:16px 18px 14px}
+#learn .num{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#learn .badge{min-width:30px;height:30px;border-radius:50%;background:var(--accent);color:#1d1606;display:grid;place-items:center;font-weight:700;font-size:15px;padding:0 6px}
+#learn .badge.ext{border-radius:15px;font-size:12px;padding:0 10px}
+#learn h2{font-size:19px;font-weight:600;letter-spacing:.03em}
+#learn p{font-size:15px;line-height:1.75;color:#dfe6ec;margin:6px 0 10px}
+#learn p b{color:var(--accent);font-weight:600}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;min-height:34px}
+.chain .n{padding:5px 12px;border-radius:7px;background:rgba(255,255,255,.95);color:#13202b;font-weight:600;font-size:14.5px;opacity:0;transform:translateY(6px);transition:.5s}
+.chain .a{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#ffd9d4;opacity:0;transition:.5s;padding:0 2px}
+.chain .a i{display:block;width:56px;height:2px;background:var(--arrow);position:relative;margin-top:3px}
+.chain .a i::after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid var(--arrow);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.chain .show{opacity:1;transform:none}
+.ctrl{display:flex;align-items:center;gap:8px}
+.ctrl .b{padding:8px 14px;border-radius:8px;background:rgba(255,255,255,.08);font-size:14px;transition:.15s}
+.ctrl .b:hover{background:rgba(255,255,255,.16)}
+.ctrl .b.pri{background:var(--accent);color:#1d1606;font-weight:600}
+.ctrl .b.pri:hover{filter:brightness(1.06)}
+.ctrl .sp{flex:1}
+.dots{display:flex;gap:5px;margin:12px 0 0;flex-wrap:wrap}
+.dots button{height:24px;min-width:24px;padding:0 6px;border-radius:12px;font-size:12px;background:rgba(255,255,255,.08);color:var(--mute);position:relative}
+.dots button.on{background:#fff;color:#111}
+.dots button.done{color:#fff}
+.dots button.asked::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.auto{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;user-select:none;cursor:pointer}
+.auto input{accent-color:var(--accent)}
+.prog{height:2px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+
+/* interactive thinking card */
+#think{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));z-index:11;padding:14px 16px;transition:opacity .4s,transform .4s}
+#think.collapsed{width:auto;padding:10px 14px}
+#think.collapsed .thBody{display:none}
+.thHead{display:flex;align-items:center;gap:8px}
+.thTag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,207,90,.18);color:var(--accent);border:1px solid rgba(255,207,90,.35)}
+.thStat{font-size:12px;color:var(--mute);margin-right:auto}
+.thToggle{font-size:12px;color:var(--mute);padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.07)}
+.thToggle:hover{color:#fff;background:rgba(255,255,255,.14)}
+.thQ{font-size:14.5px;line-height:1.6;color:#fff;font-weight:600;margin:10px 0 10px}
+.thOpts{display:flex;flex-direction:column;gap:6px}
+.thOpt{text-align:left;padding:8px 11px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:13.5px;line-height:1.45;color:#e8eef4;transition:.15s;display:flex;gap:8px;align-items:flex-start}
+.thOpt:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25)}
+.thOpt b{color:var(--accent);flex-shrink:0}
+.thOpt.ok{background:rgba(63,191,127,.22);border-color:rgba(63,191,127,.75);color:#e9fff4}
+.thOpt.ok b{color:#6ee7a8}
+.thOpt.try{background:rgba(229,84,75,.18);border-color:rgba(229,84,75,.65);color:#ffeceb}
+.thOpt.try b{color:#ff9b95}
+.thFb{margin-top:9px;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.6;display:none}
+.thFb.show{display:block}
+.thFb.ok{background:rgba(63,191,127,.14);border:1px solid rgba(63,191,127,.38);color:#d7f9e7}
+.thFb.try{background:rgba(255,180,80,.14);border:1px solid rgba(255,180,80,.38);color:#ffebd1}
+
+/* microscope */
+#micro{position:fixed;left:16px;top:86px;width:232px;z-index:9;padding:12px;transition:opacity .5s}
+#micro .t{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mute);margin-bottom:8px}
+#micro .t em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff}
+#micro canvas{width:208px;height:208px;display:block;border-radius:50%;background:radial-gradient(circle at 40% 35%,#1d3346,#0c1620 70%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.08),inset 0 0 30px rgba(0,0,0,.6)}
+#micro .cap{font-size:13px;line-height:1.6;color:#dfe6ec;margin-top:9px}
+
+/* thermometer */
+#thermo{position:fixed;right:16px;top:86px;width:170px;z-index:9;padding:12px 12px 10px;transition:opacity .5s}
+#thermo .t{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+#thermo svg{display:block;width:100%;height:clamp(140px,calc(100vh - 590px),260px)}
+#thermo .foot{font-size:12px;color:var(--mute);line-height:1.5;margin-top:4px}
+
+/* lab */
+#lab{position:fixed;right:16px;bottom:16px;width:min(340px,calc(100vw - 32px));z-index:10;padding:16px 18px}
+#lab h3{font-size:16px;margin-bottom:10px;font-weight:600}
+.sl{margin:10px 0 12px}
+.sl label{display:flex;justify-content:space-between;font-size:13.5px;color:#dfe6ec;margin-bottom:6px}
+.sl label span{color:var(--accent);font-variant-numeric:tabular-nums}
+.sl input[type=range]{width:100%;accent-color:var(--accent)}
+.tg{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:8px 0 12px;cursor:pointer;user-select:none}
+.tg input{accent-color:var(--accent);width:16px;height:16px}
+.read{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.read b{color:#fff;font-weight:600;text-align:right}
+#labTip{position:fixed;left:16px;bottom:16px;width:min(420px,calc(100vw - 32px));z-index:10;padding:14px 16px;font-size:14px;line-height:1.7;color:#dfe6ec}
+#labTip b{color:var(--accent)}
+
+/* quiz */
+#quiz{position:fixed;inset:0;z-index:30;background:rgba(8,12,18,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;padding:82px 14px 16px;overflow:auto}
+#quiz.open{display:flex}
+.qhead{width:min(1120px,100%);display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.qhead .ttl{font-size:15px;color:#dfe6ec;margin-right:auto}
+.qhead .ttl small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.chips{width:min(1120px,100%);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{padding:7px 12px;border-radius:8px;background:#fff;color:#14212c;font-size:15px;font-weight:600;user-select:none;touch-action:none;transition:transform .1s}
+.chip b{color:#c0392b;margin-right:5px}
+.chip:active{transform:scale(.96)}
+.qbtn{padding:8px 14px;border-radius:8px;background:rgba(255,255,255,.1);font-size:14px;transition:.15s}
+.qbtn:hover{background:rgba(255,255,255,.18)}
+.qbtn.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600}
+.qbtn.pri{background:var(--accent);color:#1d1606;font-weight:600}
+.ws{position:relative;width:min(1120px,100%,calc((100vh - 210px)*1.4144));aspect-ratio:1123/794;background:#fff center/100% 100% no-repeat;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.45);flex-shrink:0}
+.zone{position:absolute;border-radius:6px;border:2px dashed rgba(30,120,200,.55);background:rgba(235,245,255,.92);color:#123;font-weight:700;display:grid;place-items:center;line-height:1;transition:background .2s,border-color .2s;padding:0}
+.zone.active{border-style:solid;border-color:#f0a500;background:#fff6dc;box-shadow:0 0 0 3px rgba(240,165,0,.25)}
+.zone.filled{border-style:solid;border-color:#5a7ea0;background:#fff}
+.zone.ok{border-color:var(--ok);background:#e7f8ef;color:#137a46}
+.zone.bad{border-color:var(--bad);background:#fde9e7;color:#b3261e;animation:shake .35s}
+.zone small{font-weight:500;color:#5b6b78;margin-left:2px}
+.zone.drag{background:#fff2c6}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.play{position:absolute;width:24px;height:24px;border-radius:50%;background:#1f6fb2;color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%);transition:transform .15s}
+.play:hover{transform:translate(-50%,-50%) scale(1.12)}
+.play svg{width:10px;height:10px;margin-left:2px}
+.score{font-size:15px;color:#fff;padding:6px 4px}
+.qnote{width:min(1120px,100%);font-size:12.5px;color:var(--mute);margin-top:8px}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(5,10,16,.35),rgba(5,10,16,.8));transition:opacity .8s}
+#intro.hide{opacity:0;pointer-events:none}
+#intro .card{padding:30px 34px;max-width:520px;text-align:left}
+#intro small{color:var(--accent);font-size:13px;letter-spacing:.1em}
+#intro h1{font-size:30px;margin:8px 0 10px;letter-spacing:.05em}
+#intro p{color:#cfd8e0;line-height:1.8;font-size:15px;margin-bottom:20px}
+#intro .row{display:flex;gap:10px;flex-wrap:wrap}
+#intro .row button{padding:11px 18px;border-radius:9px;background:rgba(255,255,255,.1);font-size:15px}
+#intro .row button.pri{background:var(--accent);color:#1d1606;font-weight:600}
+#loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0b1118;font-size:14px;color:var(--mute);transition:opacity .6s}
+#loading.hide{opacity:0;pointer-events:none}
+
+.hidden{opacity:0!important;pointer-events:none!important}
+.gone{display:none!important}
+
+@media (max-width:940px){
+  header .brand span{display:none}
+  header .brand b{font-size:15px}
+  .tabs button{padding:7px 10px;font-size:13px}
+  #micro{left:auto;right:12px;top:72px;width:132px;padding:8px}
+  #micro canvas{width:114px;height:114px}
+  #micro .cap{display:none}
+  #thermo{display:none}
+  #learn{left:8px;right:8px;bottom:8px;width:auto;padding:12px 14px}
+  #learn p{font-size:14px;line-height:1.6}
+  #think{left:8px;right:auto;bottom:auto;top:72px;width:min(320px,calc(100vw - 156px));padding:10px 12px}
+  #lab{left:8px;right:8px;width:auto;bottom:8px}
+  #labTip{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="loading">正在準備場景…</div>
+
+<header>
+  <div class="brand panel"><b>霧、雨和雪是怎樣形成的？</b><span>五年級常識 · 工作紙（一）</span></div>
+  <div class="tabs panel">
+    <button data-mode="learn" class="on">動畫學習</button>
+    <button data-mode="lab">天氣實驗室</button>
+    <button data-mode="quiz">工作紙練習</button>
+  </div>
+  <div class="sp"></div>
+  <button class="iconbtn panel" id="soundBtn">聲音：關</button>
+</header>
+
+<div id="micro" class="panel">
+  <div class="t">放大觀察 <em id="microTag">氣態</em></div>
+  <canvas id="microCv" width="416" height="416"></canvas>
+  <div class="cap" id="microCap"></div>
+</div>
+
+<div id="thermo" class="panel">
+  <div class="t">高度與氣溫</div>
+  <svg id="thermoSvg" viewBox="0 0 150 330"></svg>
+  <div class="foot">愈高的地方，氣溫愈低。</div>
+</div>
+
+<div id="learn" class="panel">
+  <div class="num"><div class="badge" id="stBadge">①</div><h2 id="stTitle"></h2></div>
+  <p id="stText"></p>
+  <div class="chain" id="stChain"></div>
+  <div class="ctrl">
+    <button class="b" id="prevBtn">上一步</button>
+    <button class="b" id="replayBtn">重播</button>
+    <button class="b pri" id="nextBtn">下一步</button>
+    <div class="sp"></div>
+    <label class="auto"><input type="checkbox" id="autoChk">自動播放</label>
+  </div>
+  <div class="prog"><i id="progBar"></i></div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div id="think" class="panel">
+  <div class="thHead">
+    <span class="thTag">想一想</span>
+    <span class="thStat" id="thStat">思考進度 0 / 11</span>
+    <button class="thToggle" id="thToggle">收起</button>
+  </div>
+  <div class="thBody">
+    <div class="thQ" id="thQ"></div>
+    <div class="thOpts" id="thOpts"></div>
+    <div class="thFb" id="thFb"></div>
+  </div>
+</div>
+
+<div id="lab" class="panel gone">
+  <h3>天氣實驗室</h3>
+  <div class="sl"><label>陽光強度（蒸發）<span id="vSun">70%</span></label><input type="range" id="rSun" min="0" max="100" value="70"></div>
+  <div class="sl"><label>地面氣溫<span id="vTemp">8°C</span></label><input type="range" id="rTemp" min="-6" max="26" value="8"></div>
+  <div class="sl"><label>雲中水分（降水量）<span id="vWet">70%</span></label><input type="range" id="rWet" min="0" max="100" value="70"></div>
+  <label class="tg"><input type="checkbox" id="rFog">清晨：地面明顯降溫</label>
+  <label class="tg"><input type="checkbox" id="rHail">強烈上升氣流（冰雹）</label>
+  <div class="read">
+    <span>0°C 凍結層高度</span><b id="oFreeze">-</b>
+    <span>山頂氣溫</span><b id="oPeakT">-</b>
+    <span>山頂的降水</span><b id="oPeak">-</b>
+    <span>山腳的降水</span><b id="oFoot">-</b>
+  </div>
+</div>
+<div id="labTip" class="panel gone">試試看：把<b>地面氣溫</b>慢慢調低，留意 0°C 凍結層向下移，山頂由<b>下雨</b>變成<b>下雪</b>；再調高，雪在落下途中<b>融化成雨</b>。拖動畫面可旋轉視角，滾輪可縮放。</div>
+
+<div id="quiz">
+  <div class="qhead">
+    <button class="qbtn back" id="qBack">← 返回動畫</button>
+    <div class="ttl">選出最正確的字詞，把答案的英文字母填在括號內（選項可重複使用）<small>先點選一個括號，再點選下面的字詞；也可以把字詞拖到括號上。按藍色 ▶ 可觀看該步驟的動畫。</small></div>
+    <span class="score" id="score"></span>
+    <button class="qbtn" id="qClear">清除所選</button>
+    <button class="qbtn" id="qReset">全部重設</button>
+    <button class="qbtn" id="qShow">顯示答案</button>
+    <button class="qbtn pri" id="qCheck">檢查答案</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="ws" id="ws"></div>
+  <div class="qnote">提示：水蒸氣是看不見的氣體；雲和霧都是由大量小水滴組成的。</div>
+</div>
+
+<div id="intro">
+  <div class="card panel">
+    <small>五年級 常識 · 水的循環</small>
+    <h1>霧、雨和雪是怎樣形成的？</h1>
+    <p>跟着動畫，一步一步觀察海水如何變成水蒸氣、雲、雨、雪和霧。之後可以在「天氣實驗室」親手改變氣溫，再完成工作紙練習。</p>
+    <div class="row">
+      <button class="pri" data-go="learn">開始動畫學習</button>
+      <button data-go="lab">天氣實驗室</button>
+      <button data-go="quiz">工作紙練習</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { Water } from 'three/addons/objects/Water.js';
+
+const WORKSHEET_SRC = "__WORKSHEET__";
+const QS = new URLSearchParams(location.search);
+
+/* ============================== utilities ============================== */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const srand=mulberry32(20261220);
+const R=(a,b)=>a+(b-a)*Math.random();
+
+/* simplex noise 2D */
+const grad3=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+const perm=new Uint8Array(512);
+{const p=[];for(let i=0;i<256;i++)p[i]=i;for(let i=255;i>0;i--){const j=Math.floor(srand()*(i+1));[p[i],p[j]]=[p[j],p[i]];}for(let i=0;i<512;i++)perm[i]=p[i&255];}
+const F2=0.5*(Math.sqrt(3)-1),G2=(3-Math.sqrt(3))/6;
+function simplex2(xin,yin){
+  const s=(xin+yin)*F2;const i=Math.floor(xin+s),j=Math.floor(yin+s);
+  const t=(i+j)*G2;const x0=xin-(i-t),y0=yin-(j-t);
+  const i1=x0>y0?1:0,j1=x0>y0?0:1;
+  const x1=x0-i1+G2,y1=y0-j1+G2,x2=x0-1+2*G2,y2=y0-1+2*G2;
+  const ii=i&255,jj=j&255;let n=0;
+  let t0=.5-x0*x0-y0*y0;if(t0>0){const g=grad3[perm[ii+perm[jj]]&7];t0*=t0;n+=t0*t0*(g[0]*x0+g[1]*y0);}
+  let t1=.5-x1*x1-y1*y1;if(t1>0){const g=grad3[perm[ii+i1+perm[jj+j1]]&7];t1*=t1;n+=t1*t1*(g[0]*x1+g[1]*y1);}
+  let t2=.5-x2*x2-y2*y2;if(t2>0){const g=grad3[perm[ii+1+perm[jj+1]]&7];t2*=t2;n+=t2*t2*(g[0]*x2+g[1]*y2);}
+  return 70*n;
+}
+function fbm(x,y,o=5){let a=.5,f=1,s=0,n=0;for(let i=0;i<o;i++){s+=a*simplex2(x*f,y*f);n+=a;a*=.5;f*=2.03;}return s/n;}
+function ridged(x,y,o=5){let a=.5,f=1,s=0,n=0;for(let i=0;i<o;i++){let v=1-Math.abs(simplex2(x*f+11.3,y*f-7.1));v*=v;s+=a*v;n+=a;a*=.5;f*=2.1;}return s/n;}
+
+/* ============================== renderer / scene ============================== */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.62;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0xbfcad6,0.0016);
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,20000);
+camera.position.set(-210,95,240);
+const controls=new OrbitControls(camera,canvas);
+controls.target.set(30,35,-30);
+controls.enableDamping=true;controls.dampingFactor=0.06;
+controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=25;controls.maxDistance=650;
+
+/* ============================== terrain ============================== */
+const PEAKS=[[70,-50,45,38],[122,-22,34,30],[28,-112,30,36],[160,-100,44,46],[-8,-70,16,26],[95,-130,38,40]];
+function heightFn(x,z){
+  const coast=-45+22*fbm(z*0.006+3.7,1.3,3);
+  const land=smooth(coast-30,coast+30,x);
+  let h=land*(5+7*(fbm(x*0.008,z*0.008,4)*0.5+0.5));
+  let m=0;for(const [px,pz,ph,pr] of PEAKS){const dx=x-px,dz=z-pz;m+=ph*Math.exp(-(dx*dx+dz*dz)/(2*pr*pr));}
+  h+=m*(0.72+0.42*ridged(x*0.011,z*0.011,3)+0.06*fbm(x*0.04,z*0.04,3))*land;
+  const far=smooth(150,380,x)+smooth(-160,-380,z)*smooth(-100,50,x);
+  h+=land*far*45*(0.6+0.5*ridged(x*0.007+4,z*0.007,3));
+  h-=land*7*Math.exp(-((x-18)**2+(z-40)**2)/(2*28*28));
+  h+=land*1.8*fbm(x*0.06,z*0.06,3);
+  h-=(1-land)*16;
+  return h;
+}
+const TW=900,TD=800,SX=450,SZ=400,TCX=150,TCZ=-150;
+const tGeo=new THREE.PlaneGeometry(TW,TD,SX,SZ);tGeo.rotateX(-Math.PI/2);tGeo.translate(TCX,0,TCZ);
+const tPos=tGeo.attributes.position;
+const HGT=new Float32Array(tPos.count);
+for(let i=0;i<tPos.count;i++){const h=heightFn(tPos.getX(i),tPos.getZ(i));tPos.setY(i,h);HGT[i]=h;}
+tGeo.computeVertexNormals();
+const tNrm=tGeo.attributes.normal;
+const tNoise=new Float32Array(tPos.count);
+for(let i=0;i<tPos.count;i++)tNoise[i]=fbm(tPos.getX(i)*0.045,tPos.getZ(i)*0.045,4);
+const tCol=new Float32Array(tPos.count*3);
+tGeo.setAttribute('color',new THREE.BufferAttribute(tCol,3));
+const X0=TCX-TW/2,Z0=TCZ-TD/2,DX=TW/SX,DZ=TD/SZ;
+function heightAt(x,z){
+  const fx=(x-X0)/DX,fz=(z-Z0)/DZ;
+  if(fx<0||fz<0||fx>=SX||fz>=SZ)return -16;
+  const ix=fx|0,iz=fz|0,tx=fx-ix,tz=fz-iz,W=SX+1;
+  const a=HGT[iz*W+ix],b=HGT[iz*W+ix+1],c=HGT[(iz+1)*W+ix],d=HGT[(iz+1)*W+ix+1];
+  return lerp(lerp(a,b,tx),lerp(c,d,tx),tz);
+}
+const groundAt=(x,z)=>Math.max(heightAt(x,z),0);
+const lin=c=>Math.pow(c,2.2);
+const C_SAND=[.60,.55,.43],C_G1=[.19,.29,.12],C_G2=[.30,.35,.17],C_ALP=[.42,.39,.30],C_R1=[.40,.38,.36],C_R2=[.26,.25,.24],C_SNOW=[.93,.95,.98],C_WET=[.24,.23,.19];
+function mix3(o,a,b,t){o[0]=a[0]+(b[0]-a[0])*t;o[1]=a[1]+(b[1]-a[1])*t;o[2]=a[2]+(b[2]-a[2])*t;return o;}
+const _c=[0,0,0],_g=[0,0,0],_r=[0,0,0];
+function recolor(snowLine){
+  for(let i=0;i<tPos.count;i++){
+    const h=HGT[i],ny=tNrm.getY(i),n=tNoise[i];
+    mix3(_g,C_G1,C_G2,clamp(.5+n*.9,0,1));
+    mix3(_g,_g,C_ALP,smooth(24,42,h+n*6));
+    mix3(_c,C_SAND,_g,smooth(.8,3.2,h+n));
+    if(h<0)mix3(_c,_c,C_WET,smooth(0,-3,h));
+    mix3(_r,C_R1,C_R2,clamp(n*.6+.5,0,1));
+    mix3(_c,_c,_r,smooth(.87,.66,ny));
+    const sn=smooth(snowLine-2,snowLine+3,h+n*7)*smooth(.42,.68,ny);
+    mix3(_c,_c,C_SNOW,sn);
+    tCol[i*3]=lin(_c[0]);tCol[i*3+1]=lin(_c[1]);tCol[i*3+2]=lin(_c[2]);
+  }
+  tGeo.attributes.color.needsUpdate=true;
+}
+let shownSnowLine=44;recolor(shownSnowLine);
+const terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0}));
+terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
+const PEAK_H=heightFn(70,-50);
+
+/* trees */
+{
+  const crownG=new THREE.ConeGeometry(1.6,6,7);crownG.translate(0,4.6,0);
+  const trunkG=new THREE.CylinderGeometry(.22,.3,2,5);trunkG.translate(0,1,0);
+  const N=2200;
+  const crown=new THREE.InstancedMesh(crownG,new THREE.MeshStandardMaterial({roughness:.9}),N);
+  const trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x2a2018,roughness:1}),N);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),col=new THREE.Color();
+  let k=0;
+  for(let t=0;t<30000&&k<N;t++){
+    const x=R(-60,200),z=R(-200,140);const h=heightAt(x,z);
+    if(h<2||h>26)continue;
+    const nx=heightAt(x+1,z)-heightAt(x-1,z),nz=heightAt(x,z+1)-heightAt(x,z-1);
+    if(Math.hypot(nx,nz)>1.0)continue;
+    if(fbm(x*.03,z*.03,3)<-.05)continue;
+    const sc=R(.7,1.5);p.set(x,h-.3,z);q.setFromAxisAngle(new THREE.Vector3(0,1,0),R(0,6.28));s.set(sc,sc*R(.85,1.25),sc);
+    m.compose(p,q,s);crown.setMatrixAt(k,m);trunk.setMatrixAt(k,m);
+    col.setRGB(R(.035,.06),R(.07,.11),R(.03,.05));crown.setColorAt(k,col);k++;
+  }
+  crown.count=trunk.count=k;crown.castShadow=true;
+  scene.add(crown,trunk);
+}
+
+/* ============================== sky, water, light ============================== */
+const sky=new Sky();sky.scale.setScalar(10000);scene.add(sky);
+const su=sky.material.uniforms;
+su.turbidity.value=5.5;su.rayleigh.value=1.5;su.mieCoefficient.value=0.004;su.mieDirectionalG.value=0.82;
+const SUN_AZ=208;
+const sunDir=new THREE.Vector3();
+
+function makeWaterNormals(){
+  const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;
+  const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
+  const waves=[];const rr=mulberry32(7);
+  for(let i=0;i<46;i++){let kx=0,ky=0;while(kx===0&&ky===0){kx=Math.round((rr()*2-1)*(3+i*.5));ky=Math.round((rr()*2-1)*(3+i*.5));}
+    const len=Math.hypot(kx,ky);waves.push([kx,ky,1/Math.pow(len,1.35),rr()*6.283]);}
+  const dx=new Float32Array(N*N),dy=new Float32Array(N*N);let mx=0;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=0,b=0;
+    for(const [kx,ky,am,ph] of waves){const c=Math.cos(6.2832*(kx*x+ky*y)/N+ph)*am*6.2832/N;a+=c*kx;b+=c*ky;}
+    dx[y*N+x]=a;dy[y*N+x]=b;mx=Math.max(mx,Math.abs(a),Math.abs(b));}
+  const S=1.6/mx;
+  for(let i=0;i<N*N;i++){let nx=-dx[i]*S,ny=-dy[i]*S,nz=1;const l=Math.hypot(nx,ny,nz);
+    img.data[i*4]=(nx/l*.5+.5)*255;img.data[i*4+1]=(ny/l*.5+.5)*255;img.data[i*4+2]=(nz/l*.5+.5)*255;img.data[i*4+3]=255;}
+  ctx.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+const water=new Water(new THREE.PlaneGeometry(8000,8000),{
+  textureWidth:512,textureHeight:512,waterNormals:makeWaterNormals(),
+  sunDirection:new THREE.Vector3(),sunColor:0xffffff,waterColor:0x0d3442,distortionScale:1.8,fog:true
+});
+water.rotation.x=-Math.PI/2;water.material.uniforms.size.value=5.5;scene.add(water);
+
+const sunLight=new THREE.DirectionalLight(0xffffff,6);
+sunLight.castShadow=true;sunLight.shadow.mapSize.set(2048,2048);
+const sc=sunLight.shadow.camera;sc.left=-260;sc.right=260;sc.top=260;sc.bottom=-260;sc.near=10;sc.far=1200;
+sunLight.shadow.bias=-0.0004;sunLight.shadow.normalBias=0.6;
+sunLight.target.position.set(40,0,-40);scene.add(sunLight,sunLight.target);
+const hemi=new THREE.HemisphereLight(0x9fb6d0,0x4a4436,2.2);scene.add(hemi);
+
+/* overcast dome */
+const domeMat=new THREE.ShaderMaterial({
+  uniforms:{uOp:{value:0},uTop:{value:new THREE.Color(.33,.36,.40)},uHor:{value:new THREE.Color(.52,.55,.59)}},
+  vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uOp;uniform vec3 uTop,uHor;varying vec3 vP;void main(){float h=clamp(vP.y,0.,1.);vec3 c=mix(uHor,uTop,pow(h,.6));gl_FragColor=vec4(c,uOp);}`,
+  side:THREE.BackSide,transparent:true,depthWrite:false,fog:false});
+const dome=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),domeMat);dome.renderOrder=-5;scene.add(dome);
+
+/* ============================== textures ============================== */
+function makePuffTex(){
+  const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;const ctx=cv.getContext('2d'),img=ctx.createImageData(S,S);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    const u=x/S*2-1,v=y/S*2-1,r=Math.hypot(u,v);
+    const n=fbm(u*2.6+7.1,v*2.6+3.3,5);
+    let a=smooth(.98,.62,r+n*0.32);a*=smooth(1.0,.9,r);
+    const nz=Math.sqrt(Math.max(0,1-r*r));
+    const sh=clamp(.42+.48*(-v*.75+nz*.45)+n*.18,0,1);
+    const i=(y*S+x)*4;img.data[i]=img.data[i+1]=img.data[i+2]=sh*255;img.data[i+3]=a*255;}
+  ctx.putImageData(img,0,0);const t=new THREE.CanvasTexture(cv);return t;
+}
+function makeFlakeTex(){
+  const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;const ctx=cv.getContext('2d');
+  ctx.translate(64,64);ctx.lineCap='round';
+  ctx.shadowColor='rgba(210,235,255,1)';ctx.shadowBlur=8;
+  ctx.strokeStyle='rgba(255,255,255,1)';
+  for(let k=0;k<6;k++){ctx.save();ctx.rotate(k*Math.PI/3);
+    ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-52);ctx.stroke();
+    ctx.lineWidth=4;
+    for(const [d,l] of [[18,13],[31,15],[43,9]]){ctx.beginPath();ctx.moveTo(0,-d);ctx.lineTo(-l*.8,-d-l*.75);ctx.moveTo(0,-d);ctx.lineTo(l*.8,-d-l*.75);ctx.stroke();}
+    ctx.restore();}
+  ctx.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;ctx.lineTo(Math.sin(a)*10,-Math.cos(a)*10);}ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+  return new THREE.CanvasTexture(cv);
+}
+const puffTex=makePuffTex(),flakeTex=makeFlakeTex();
+
+/* ============================== billboard (clouds / vapour / fog) ============================== */
+class Billboards{
+  constructor(cap){
+    this.cap=cap;this.n=0;this.st=new Float32Array(cap*7);this.depth=new Float32Array(cap);this.idx=new Uint32Array(cap);
+    const base=new THREE.PlaneGeometry(1,1);
+    const g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);g.setAttribute('uv',base.attributes.uv);
+    this.off=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3).setUsage(THREE.DynamicDrawUsage);
+    this.dat=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('iOffset',this.off);g.setAttribute('iData',this.dat);g.instanceCount=0;this.g=g;
+    this.mat=new THREE.ShaderMaterial({
+      uniforms:{map:{value:puffTex},uLit:{value:new THREE.Color(1,1,1)},uShadow:{value:new THREE.Color(.5,.55,.62)},uFogColor:{value:new THREE.Color()},uFogDensity:{value:.0016}},
+      vertexShader:`attribute vec3 iOffset;attribute vec4 iData;varying vec2 vUv;varying float vA,vS,vFog;uniform float uFogDensity;
+        void main(){vUv=uv;vA=iData.z;vS=iData.w;vec4 mv=viewMatrix*vec4(iOffset,1.);float c=cos(iData.y),s=sin(iData.y);
+        mv.xy+=vec2(c*position.x-s*position.y,s*position.x+c*position.y)*iData.x;float d=-mv.z;vFog=1.-exp(-uFogDensity*uFogDensity*d*d*.55);
+        gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform sampler2D map;uniform vec3 uLit,uShadow,uFogColor;varying vec2 vUv;varying float vA,vS,vFog;
+        void main(){vec4 t=texture2D(map,vUv);float a=t.a*vA;if(a<.004)discard;vec3 col=mix(uShadow,uLit,clamp(vS*.75+(t.r-.5)*.7,0.,1.));col=mix(col,uFogColor,vFog);gl_FragColor=vec4(col,a);}`,
+      transparent:true,depthWrite:false});
+    this.mesh=new THREE.Mesh(g,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=2;
+  }
+  begin(){this.n=0;}
+  push(x,y,z,s,r,a,sh){if(this.n>=this.cap||a<.003||s<.05)return;const o=this.n*7,st=this.st;st[o]=x;st[o+1]=y;st[o+2]=z;st[o+3]=s;st[o+4]=r;st[o+5]=a;st[o+6]=sh;this.n++;}
+  end(cam){
+    const n=this.n,st=this.st,cp=cam.position,d=this.depth;
+    for(let i=0;i<n;i++){const o=i*7,dx=st[o]-cp.x,dy=st[o+1]-cp.y,dz=st[o+2]-cp.z;d[i]=dx*dx+dy*dy+dz*dz;this.idx[i]=i;}
+    const sub=this.idx.subarray(0,n);sub.sort((a,b)=>d[b]-d[a]);
+    const O=this.off.array,D=this.dat.array;
+    for(let k=0;k<n;k++){const o=sub[k]*7;O[k*3]=st[o];O[k*3+1]=st[o+1];O[k*3+2]=st[o+2];D[k*4]=st[o+3];D[k*4+1]=st[o+4];D[k*4+2]=st[o+5];D[k*4+3]=st[o+6];}
+    this.off.needsUpdate=true;this.dat.needsUpdate=true;this.g.instanceCount=n;
+  }
+}
+const BB=new Billboards(3200);scene.add(BB.mesh);
+
+class Cloud{
+  constructor({center,radii,count,seed,flat=.35,sMin=8,sMax=18,profile=null,alpha=1}){
+    const rr=mulberry32(seed);this.c=new THREE.Vector3(...center);this.r=new THREE.Vector3(...radii);this.p=[];
+    for(let i=0;i<count;i++){let x,y,z;do{x=rr()*2-1;y=rr()*2-1;z=rr()*2-1;}while(x*x+y*y+z*z>1);
+      y=y<0?y*flat:y;if(profile){const f=profile(y);x*=f;z*=f;}
+      const d=Math.min(1,Math.sqrt(x*x+y*y+z*z));
+      this.p.push({x,y,z,s:lerp(sMax,sMin,d)*(.7+.6*rr()),thr:d*.62+rr()*.3,rot:(rr()-.5)*.5,ph:rr()*6.283,a:(.75+.25*rr())*alpha});}
+    this.grow=1;this.dark=0;this.scale=1;this.op=1;this.drift=new THREE.Vector3();
+  }
+  emit(time){
+    if(this.op<=.002||this.grow<=.002)return;
+    const sx=sunDir.x,sz=sunDir.z,sl=Math.hypot(sx,sz)||1;
+    for(const p of this.p){
+      const g=smooth(p.thr*.85,p.thr*.85+.32,this.grow);if(g<=.002)continue;
+      const k=this.scale,w=Math.sin(time*.13+p.ph)*.035;
+      const x=this.c.x+this.drift.x+(p.x+w)*this.r.x*k,y=this.c.y+p.y*this.r.y*k*(.55+.45*g),z=this.c.z+this.drift.z+(p.z-w)*this.r.z*k;
+      let lit=clamp(.5+.42*p.y+.2*(p.x*sx+p.z*sz)/sl,0,1);
+      lit*=1-.72*this.dark;
+      BB.push(x,y,z,p.s*k*(.45+.55*g),p.rot,p.a*g*this.op,lit);
+    }
+  }
+}
+const c1=new Cloud({center:[-12,67,8],radii:[34,13,24],count:150,seed:11,flat:.35,sMin:8,sMax:18});
+const c2Prof=y=>.78+.62*smooth(.62,1,y)-.1*smooth(-.8,-.2,y)*0;
+const c2=new Cloud({center:[75,96,-45],radii:[30,30,26],count:320,seed:23,flat:.88,sMin:9,sMax:22,profile:c2Prof});
+const C2_BASE=c2.c.y-30*.88+2;
+const bgClouds=[];
+{
+  const spots=[[-520,150,-300],[-260,175,-660],[210,160,-720],[520,140,-420],[-720,135,110],[-470,165,460],[620,185,220],[0,195,-920],[-920,165,-320],[300,170,520]];
+  spots.forEach((s,i)=>{const rr=mulberry32(100+i);bgClouds.push(new Cloud({center:s,radii:[60+rr()*60,16+rr()*12,40+rr()*30],count:50,seed:200+i,flat:.3,sMin:22,sMax:46,alpha:.9}));});
+}
+const clouds=[c1,c2,...bgClouds];
+
+/* vapour wisps */
+const vap=[];
+function updateVapour(dt,rate){
+  if(rate>0){const n=Math.random()<rate*dt*20?1:0;for(let i=0;i<n;i++)
+    vap.push({x:R(-170,-35),y:R(0,3),z:R(-60,140),l:0,L:R(6,10),s:R(6,10),ph:R(0,6.28),vy:R(4.5,7)});}
+  for(let i=vap.length-1;i>=0;i--){const v=vap[i];v.l+=dt;v.y+=v.vy*dt;v.x+=Math.sin(v.l*.9+v.ph)*1.2*dt+1.6*dt;
+    if(v.l>v.L){vap.splice(i,1);continue;}
+    const f=v.l/v.L;BB.push(v.x,v.y,v.z,v.s*(1+f*1.8),v.ph+v.l*.15,.10*Math.sin(Math.PI*f),1);}
+}
+/* ground fog */
+const fogSpots=[];
+{let k=0;for(let t=0;t<6000&&k<240;t++){const x=R(-70,90),z=R(-20,130),h=heightAt(x,z);if(h>8)continue;
+  fogSpots.push({x,z,y:Math.max(h,0)+R(1.5,6),s:R(26,50),a:R(.5,1),ph:R(0,6.28),rot:R(0,6.28)});k++;}}
+function emitFog(time,amt){
+  if(amt<.01)return;
+  for(const f of fogSpots){const x=f.x+Math.sin(time*.05+f.ph)*6;
+    BB.push(x,f.y+Math.sin(time*.2+f.ph)*.6,f.z,f.s*(.6+.4*amt),f.rot+time*.004,f.a*.17*amt,.95);}
+}
+
+/* ============================== points: micro particles, snow, splash ============================== */
+function pointsMaterial(){
+  return new THREE.ShaderMaterial({
+    uniforms:{uTex:{value:flakeTex},uScale:{value:500},uTime:{value:0},uFogColor:{value:new THREE.Color()},uFogDensity:{value:.0016},uLight:{value:1}},
+    vertexShader:`attribute float aSize,aAlpha,aKind,aPhase;uniform float uScale,uTime,uFogDensity;varying float vA,vK,vR,vTw,vFog;
+      void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;
+      gl_PointSize=clamp(aSize*uScale/d,0.,64.);vA=aAlpha*smoothstep(0.,1.5,aSize*uScale/d);vK=aKind;vR=aPhase*6.283+uTime*(.25+.5*fract(aPhase*7.))*aKind;
+      vTw=.75+.25*sin(uTime*3.3+aPhase*40.);vFog=1.-exp(-uFogDensity*uFogDensity*d*d*.6);}`,
+    fragmentShader:`uniform sampler2D uTex;uniform vec3 uFogColor;uniform float uLight;varying float vA,vK,vR,vTw,vFog;
+      void main(){vec2 p=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);vec2 q=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+.5;
+      float r=length(p);float drop=smoothstep(.5,.18,r);float hl=smoothstep(.2,.0,length(p-vec2(-.12,-.12)));
+      float cr=texture2D(uTex,q).a;float soft=smoothstep(.5,.0,r);
+      float a=mix(drop,max(cr,soft*.18*step(.7,1.-vK+.7)),vK);
+      vec3 col=mix((vec3(.80,.90,1.)+hl*.25)*uLight,vec3(1.)*(.85+.25*vTw),vK);col=mix(col,uFogColor,vFog);
+      gl_FragColor=vec4(col,a*vA);if(gl_FragColor.a<.01)discard;}`,
+    transparent:true,depthWrite:false});
+}
+class PointSet{
+  constructor(n,order=4){this.n=n;this.pos=new Float32Array(n*3);this.size=new Float32Array(n);this.alpha=new Float32Array(n);this.kind=new Float32Array(n);this.ph=new Float32Array(n);
+    for(let i=0;i<n;i++){this.ph[i]=Math.random();this.pos[i*3+1]=-9999;}
+    const g=new THREE.BufferGeometry();
+    this.aPos=new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',this.aPos);
+    this.aSize=new THREE.BufferAttribute(this.size,1).setUsage(THREE.DynamicDrawUsage);g.setAttribute('aSize',this.aSize);
+    this.aAlpha=new THREE.BufferAttribute(this.alpha,1).setUsage(THREE.DynamicDrawUsage);g.setAttribute('aAlpha',this.aAlpha);
+    this.aKind=new THREE.BufferAttribute(this.kind,1).setUsage(THREE.DynamicDrawUsage);g.setAttribute('aKind',this.aKind);
+    g.setAttribute('aPhase',new THREE.BufferAttribute(this.ph,1));
+    this.mat=pointsMaterial();this.obj=new THREE.Points(g,this.mat);this.obj.frustumCulled=false;this.obj.renderOrder=order;scene.add(this.obj);}
+  flush(){this.aPos.needsUpdate=this.aSize.needsUpdate=this.aAlpha.needsUpdate=this.aKind.needsUpdate=true;}
+}
+const allPointSets=[];
+
+/* --- micro particles (vapour→droplets→crystals) --- */
+const MN=1500;
+const micro=new PointSet(MN,6);allPointSets.push(micro);
+const M={st:new Float32Array(MN*3),tg:new Float32Array(MN*3),p:new Float32Array(MN),sp:new Float32Array(MN),cl:new Uint16Array(MN),vy:new Float32Array(MN)};
+let microMode='off',microT=0;const clusters=[];
+function rndInCloud(cl,sx=.8,yMin=-.3,yMax=.8){let x,y,z;do{x=Math.random()*2-1;y=Math.random()*2-1;z=Math.random()*2-1;}while(x*x+y*y+z*z>1||y<yMin||y>yMax);
+  return [cl.c.x+x*cl.r.x*sx*cl.scale,cl.c.y+y*cl.r.y*cl.scale,cl.c.z+z*cl.r.z*sx*cl.scale];}
+function setMicroMode(mode){
+  microMode=mode;microT=0;const P=micro.pos;
+  if(mode==='condense'){for(let i=0;i<MN;i++){M.st[i*3]=c1.c.x+R(-60,60);M.st[i*3+1]=R(34,52);M.st[i*3+2]=c1.c.z+R(-38,38);
+      const t=rndInCloud(c1,.85,-.3,.7);M.tg.set(t,i*3);M.p[i]=-R(0,9);M.sp[i]=1/R(3,5.5);micro.kind[i]=0;micro.alpha[i]=0;micro.size[i]=R(.45,.75);}}
+  if(mode==='merge'){clusters.length=0;for(let k=0;k<40;k++)clusters.push(rndInCloud({c:c1.c,r:c1.r,scale:1.25},.85,-.3,.7));
+    for(let i=0;i<MN;i++){if(P[i*3+1]<-1000){const t=rndInCloud({c:c1.c,r:c1.r,scale:1.25},.85,-.3,.7);P.set(t,i*3);} M.st.set([P[i*3],P[i*3+1],P[i*3+2]],i*3);
+      M.cl[i]=i%40;M.p[i]=0;M.sp[i]=1/R(4.5,8);micro.kind[i]=0;micro.alpha[i]=Math.max(micro.alpha[i],.0);}}
+  if(mode==='rise'){for(let i=0;i<MN;i++){P[i*3]=c2.c.x+R(-17,17);P[i*3+1]=R(C2_BASE,C2_BASE+44);P[i*3+2]=c2.c.z+R(-13,13);M.vy[i]=R(3.5,6.5);micro.alpha[i]=0;micro.size[i]=.55;}}
+  if(mode==='gather'){clusters.length=0;for(let k=0;k<60;k++)clusters.push([c2.c.x+R(-20,20),R(C2_BASE+14,C2_BASE+40),c2.c.z+R(-16,16)]);
+    for(let i=0;i<MN;i++){if(P[i*3+1]<-1000||micro.kind[i]<.5){P[i*3]=c2.c.x+R(-18,18);P[i*3+1]=R(C2_BASE+20,C2_BASE+48);P[i*3+2]=c2.c.z+R(-14,14);}
+      M.st.set([P[i*3],P[i*3+1],P[i*3+2]],i*3);M.cl[i]=i%60;M.p[i]=0;M.sp[i]=1/R(3.5,6);micro.kind[i]=1;micro.alpha[i]=Math.max(micro.alpha[i],.6);}}
+}
+function updateMicro(dt,time){
+  microT+=dt;const P=micro.pos;
+  if(microMode==='condense'){
+    for(let i=0;i<MN;i++){M.p[i]+=dt*M.sp[i];const pr=M.p[i];if(pr<0){micro.alpha[i]=0;P[i*3+1]=-9999;continue;}
+      const p=Math.min(pr,1),e=1-Math.pow(1-p,2.2),w=(1-p)*2.5;
+      P[i*3]=lerp(M.st[i*3],M.tg[i*3],e)+Math.sin(time*1.3+i)*w;P[i*3+1]=lerp(M.st[i*3+1],M.tg[i*3+1],e)+Math.sin(time*1.1+i*1.7)*.4;P[i*3+2]=lerp(M.st[i*3+2],M.tg[i*3+2],e)+Math.cos(time*1.2+i)*w;
+      micro.alpha[i]=Math.min(1,pr*2.5)*(pr>1?Math.max(.35,1-(pr-1)*.4):1);
+      if(pr>4.5){M.p[i]=0;}}
+  }else if(microMode==='merge'){
+    for(let i=0;i<MN;i++){M.p[i]=Math.min(1,M.p[i]+dt*M.sp[i]);const e=ease(M.p[i]);const c=clusters[M.cl[i]];const sink=Math.max(0,microT-7)*.7;
+      const j=(1-e)*1.0;P[i*3]=lerp(M.st[i*3],c[0],e)+Math.sin(time+i)*j;P[i*3+1]=lerp(M.st[i*3+1],c[1],e)-sink*e;P[i*3+2]=lerp(M.st[i*3+2],c[2],e)+Math.cos(time+i)*j;
+      micro.size[i]=.55+e*1.5;micro.alpha[i]=Math.min(1,micro.alpha[i]+dt*.8)*(.9-.3*e);}
+  }else if(microMode==='rise'){
+    for(let i=0;i<MN;i++){P[i*3+1]+=M.vy[i]*dt;P[i*3]+=Math.sin(time*.7+i)*.6*dt;
+      if(P[i*3+1]>C2_BASE+52){P[i*3]=c2.c.x+R(-17,17);P[i*3+1]=R(C2_BASE,C2_BASE+6);P[i*3+2]=c2.c.z+R(-13,13);micro.alpha[i]=0;}
+      const k=smooth(C2_BASE+18,C2_BASE+26,P[i*3+1]);micro.kind[i]=k;micro.size[i]=.5+k*.55;micro.alpha[i]=Math.min(1,micro.alpha[i]+dt*.7)*smooth(C2_BASE+52,C2_BASE+46,P[i*3+1])+0;}
+  }else if(microMode==='gather'){
+    for(let i=0;i<MN;i++){M.p[i]=Math.min(1,M.p[i]+dt*M.sp[i]);const e=ease(M.p[i]);const c=clusters[M.cl[i]];
+      const fall=Math.max(0,microT-5.5)*(2+M.cl[i]%5*.5);
+      P[i*3]=lerp(M.st[i*3],c[0],e);P[i*3+1]=lerp(M.st[i*3+1],c[1],e)-fall;P[i*3+2]=lerp(M.st[i*3+2],c[2],e);
+      micro.size[i]=.6+e*.9;micro.kind[i]=1;micro.alpha[i]=Math.min(1,micro.alpha[i]+dt)*smooth(C2_BASE-6,C2_BASE+4,P[i*3+1]);}
+  }else{
+    for(let i=0;i<MN;i++){micro.alpha[i]*=Math.exp(-dt*3);if(micro.alpha[i]<.01)P[i*3+1]=-9999;}
+  }
+  micro.flush();
+}
+
+/* --- precipitation --- */
+const PN=7000;
+const PR={x:new Float32Array(PN),y:new Float32Array(PN),z:new Float32Array(PN),vy:new Float32Array(PN),vx:new Float32Array(PN),t:new Uint8Array(PN),m:new Float32Array(PN),s:new Float32Array(PN),ph:new Float32Array(PN)};
+const snowPts=new PointSet(PN,3);allPointSets.push(snowPts);
+for(let i=0;i<PN;i++)snowPts.kind[i]=.78;
+const rainPos=new Float32Array(PN*6),rainCol=new Float32Array(PN*8);
+const rainGeo=new THREE.BufferGeometry();
+const rainPosAttr=new THREE.BufferAttribute(rainPos,3).setUsage(THREE.DynamicDrawUsage),rainColAttr=new THREE.BufferAttribute(rainCol,4).setUsage(THREE.DynamicDrawUsage);
+rainGeo.setAttribute('position',rainPosAttr);rainGeo.setAttribute('color',rainColAttr);
+const rainMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:true});
+const rainLines=new THREE.LineSegments(rainGeo,rainMat);rainLines.frustumCulled=false;rainLines.renderOrder=3;scene.add(rainLines);
+let pCursor=0;
+function spawnP(x0,x1,z0,z1,yA,yB,forceIce){
+  for(let k=0;k<PN;k++){pCursor=(pCursor+1)%PN;if(PR.t[pCursor]===0)break;}
+  const i=pCursor;if(PR.t[i]!==0)return;
+  PR.x[i]=R(x0,x1);PR.z[i]=R(z0,z1);PR.y[i]=R(yA,yB);PR.ph[i]=Math.random()*6.28;PR.m[i]=0;PR.vx[i]=0;
+  const ice=forceIce||PR.y[i]>freezeY;
+  if(ice){PR.t[i]=2;PR.vy[i]=-R(4.2,6.2);PR.s[i]=R(.55,.95);}else{PR.t[i]=1;PR.vy[i]=-R(30,40);PR.s[i]=1;}
+}
+const accP={c1:0,c2:0};
+let snowHits=0;
+function updatePrecip(dt,time){
+  const wind=1.5+Math.sin(time*.13)*1.2;
+  for(let i=0;i<PN;i++){
+    const t=PR.t[i];
+    if(t===0){rainPos[i*6+1]=rainPos[i*6+4]=-9999;snowPts.pos[i*3+1]=-9999;continue;}
+    if(t===2){ // ice / snow
+      PR.x[i]+=(Math.sin(time*.8+PR.ph[i])*1.1+wind*.7)*dt;PR.z[i]+=Math.cos(time*.6+PR.ph[i]*1.3)*.7*dt;PR.y[i]+=PR.vy[i]*dt;
+      if(PR.y[i]<freezeY){PR.m[i]+=dt*.85;if(PR.m[i]>=1){PR.t[i]=1;PR.vy[i]=-8;}}
+    }else{ // rain
+      PR.vy[i]=Math.max(PR.vy[i]-55*dt,-40);PR.x[i]+=wind*dt*1.4;PR.y[i]+=PR.vy[i]*dt;
+    }
+    const gy=groundAt(PR.x[i],PR.z[i]);
+    if(PR.y[i]<=gy){
+      if(PR.t[i]===1){if(Math.random()<.35)addRipple(PR.x[i],gy,PR.z[i]);if(Math.random()<.25)addSplash(PR.x[i],gy,PR.z[i]);}else snowHits++;
+      PR.t[i]=0;rainPos[i*6+1]=rainPos[i*6+4]=-9999;snowPts.pos[i*3+1]=-9999;continue;
+    }
+    if(PR.t[i]===2){
+      const m=PR.m[i];snowPts.pos[i*3]=PR.x[i];snowPts.pos[i*3+1]=PR.y[i];snowPts.pos[i*3+2]=PR.z[i];
+      snowPts.size[i]=PR.s[i]*(1-.55*m);snowPts.alpha[i]=.95*(1-m*.6);snowPts.kind[i]=.78*(1-m);
+      rainPos[i*6+1]=rainPos[i*6+4]=-9999;
+    }else{
+      snowPts.pos[i*3+1]=-9999;
+      const L=.06,o=i*6,x=PR.x[i],y=PR.y[i],z=PR.z[i],vy=PR.vy[i];
+      rainPos[o]=x-wind*1.4*L;rainPos[o+1]=y-vy*L;rainPos[o+2]=z;rainPos[o+3]=x;rainPos[o+4]=y;rainPos[o+5]=z;
+      const c=i*8;rainCol[c]=rainCol[c+4]=.78;rainCol[c+1]=rainCol[c+5]=.83;rainCol[c+2]=rainCol[c+6]=.88;rainCol[c+3]=0;rainCol[c+7]=.8;
+    }
+  }
+  rainPosAttr.needsUpdate=true;rainColAttr.needsUpdate=true;snowPts.flush();
+}
+
+/* --- splashes and ripples --- */
+const SN=1200;const splash=new PointSet(SN,3);allPointSets.push(splash);
+const SP={vx:new Float32Array(SN),vy:new Float32Array(SN),vz:new Float32Array(SN),l:new Float32Array(SN),g:new Float32Array(SN)};let spC=0;
+function addSplash(x,y,z){for(let k=0;k<3;k++){spC=(spC+1)%SN;const i=spC;splash.pos[i*3]=x;splash.pos[i*3+1]=y+.05;splash.pos[i*3+2]=z;SP.vx[i]=R(-2.5,2.5);SP.vz[i]=R(-2.5,2.5);SP.vy[i]=R(3,7);SP.l[i]=R(.25,.45);SP.g[i]=y;splash.size[i]=R(.18,.3);splash.kind[i]=0;splash.alpha[i]=.9;}}
+function updateSplash(dt){for(let i=0;i<SN;i++){if(SP.l[i]<=0){splash.pos[i*3+1]=-9999;continue;}SP.l[i]-=dt;SP.vy[i]-=30*dt;
+  splash.pos[i*3]+=SP.vx[i]*dt;splash.pos[i*3+1]+=SP.vy[i]*dt;splash.pos[i*3+2]+=SP.vz[i]*dt;splash.alpha[i]=clamp(SP.l[i]*3,0,.9);}splash.flush();}
+const RN=600;
+const ripG=new THREE.InstancedBufferGeometry();{const b=new THREE.PlaneGeometry(2,2);b.rotateX(-Math.PI/2);ripG.index=b.index;ripG.setAttribute('position',b.attributes.position);}
+const ripPos=new THREE.InstancedBufferAttribute(new Float32Array(RN*3),3).setUsage(THREE.DynamicDrawUsage),ripT=new THREE.InstancedBufferAttribute(new Float32Array(RN),1).setUsage(THREE.DynamicDrawUsage);
+ripG.setAttribute('iPos',ripPos);ripG.setAttribute('iT',ripT);ripG.instanceCount=RN;
+for(let i=0;i<RN;i++){ripT.array[i]=1;ripPos.array[i*3+1]=-9999;}
+const ripMat=new THREE.ShaderMaterial({uniforms:{uLight:{value:1}},vertexShader:`attribute vec3 iPos;attribute float iT;varying float vT;varying vec2 vP;void main(){vT=iT;vP=position.xz;float s=.2+iT*1.7;vec3 p=iPos+vec3(position.x*s,.12,position.z*s);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform float uLight;varying float vT;varying vec2 vP;void main(){float r=length(vP);float ring=smoothstep(.72,.93,r)*smoothstep(1.,.93,r);float a=(1.-vT)*.55*ring;if(a<.01)discard;gl_FragColor=vec4(vec3(.85,.9,.95)*uLight,a);}`,
+  transparent:true,depthWrite:false});
+const ripples=new THREE.Mesh(ripG,ripMat);ripples.frustumCulled=false;ripples.renderOrder=3;scene.add(ripples);
+let rC=0;function addRipple(x,y,z){rC=(rC+1)%RN;ripPos.array[rC*3]=x;ripPos.array[rC*3+1]=y;ripPos.array[rC*3+2]=z;ripT.array[rC]=0;}
+function updateRipples(dt){for(let i=0;i<RN;i++){if(ripT.array[i]<1)ripT.array[i]=Math.min(1,ripT.array[i]+dt*1.6);}ripPos.needsUpdate=ripT.needsUpdate=true;}
+
+/* --- hail --- */
+const HN=70;
+const hailMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:0xf4f8fc,roughness:.3,metalness:0,emissive:0x8fa3b8,emissiveIntensity:.45}),HN);
+hailMesh.castShadow=true;hailMesh.frustumCulled=false;hailMesh.material.transparent=true;hailMesh.renderOrder=7;scene.add(hailMesh);
+const HS=[];for(let i=0;i<HN;i++)HS.push({m:0,delay:R(0,10)});
+const _hm=new THREE.Matrix4(),_hq=new THREE.Quaternion(),_hs=new THREE.Vector3(),_hp=new THREE.Vector3(),_he=new THREE.Euler();
+function updateHail(dt,time,active){
+  for(let i=0;i<HN;i++){const h=HS[i];
+    if(h.m===0){if(!active){_hs.set(0,0,0);}else{if(h.delay>50)h.delay=R(0,6);h.delay-=dt;if(h.delay<=0){h.m=1;h.cx=c2.c.x+R(-7,7);h.cz=c2.c.z+R(-8,8);h.cy=freezeY+13;h.a=R(9,13);h.b=R(10,14);h.phi=-Math.PI/2+R(-.3,.3);h.sp=R(1.0,1.5);h.size=.5;h.loops=0;h.max=Math.floor(R(2,4.99));h.rx=R(0,6);h.ry=R(0,6);}}}
+    if(h.m===1){const prev=h.phi;h.phi+=h.sp*dt;if(Math.floor((prev+Math.PI/2)/6.2832)<Math.floor((h.phi+Math.PI/2)/6.2832)){h.loops++;h.size+=.34;}
+      h.x=h.cx+h.a*Math.cos(h.phi);h.y=h.cy+h.b*Math.sin(h.phi);h.z=h.cz+Math.sin(h.phi*.5)*3;
+      const ph=((h.phi%6.2832)+6.2832)%6.2832;
+      if(h.loops>=h.max&&ph>Math.PI*1.05&&ph<Math.PI*1.25){h.m=2;h.vy=-h.b*h.sp*Math.cos(h.phi)*0;h.vy=-4;h.vx=-3;h.bounce=0;}}
+    else if(h.m===2){h.vy=Math.max(h.vy-32*dt,-38);h.y+=h.vy*dt;h.x+=h.vx*dt;const g=groundAt(h.x,h.z)+h.size*.8;
+      if(h.y<=g){h.y=g;if(h.bounce<2&&h.vy<-6){h.vy=-h.vy*.32;h.vx*=.5;h.bounce++;addSplash(h.x,g,h.z);}else{h.m=3;h.rest=R(2.5,4);}}}
+    else if(h.m===3){h.rest-=dt;if(h.rest<0){h.size*=Math.exp(-dt*2.5);if(h.size<.05){h.m=0;h.delay=active?R(0,3):999;}}}
+    if(h.m===0||(!active&&h.m===1)){if(!active&&h.m===1){h.m=0;}_hs.set(0,0,0);_hp.set(0,-9999,0);}
+    else{_hs.setScalar(h.size);_hp.set(h.x,h.y,h.z);h.rx+=dt*(h.m===3?0:2.2);_he.set(h.rx,h.ry+h.rx*.6,0);_hq.setFromEuler(_he);}
+    _hm.compose(_hp,_hq,_hs);hailMesh.setMatrixAt(i,_hm);}
+  hailMesh.instanceMatrix.needsUpdate=true;
+}
+/* updraft streaks */
+const UN=360;const upPos=new Float32Array(UN*6),upCol=new Float32Array(UN*8),UP={y:new Float32Array(UN),x:new Float32Array(UN),z:new Float32Array(UN),v:new Float32Array(UN)};
+const upGeo=new THREE.BufferGeometry();const upPA=new THREE.BufferAttribute(upPos,3).setUsage(THREE.DynamicDrawUsage),upCA=new THREE.BufferAttribute(upCol,4).setUsage(THREE.DynamicDrawUsage);
+upGeo.setAttribute('position',upPA);upGeo.setAttribute('color',upCA);
+const upLines=new THREE.LineSegments(upGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));upLines.frustumCulled=false;upLines.renderOrder=6;scene.add(upLines);
+function resetUp(i,yy){UP.x[i]=c2.c.x+11+R(-5,5);UP.z[i]=c2.c.z+R(-6,6);UP.y[i]=yy??R(25,40);UP.v[i]=R(14,22);}
+for(let i=0;i<UN;i++)resetUp(i,R(25,110));
+function updateUpdraft(dt,amt){
+  for(let i=0;i<UN;i++){UP.y[i]+=UP.v[i]*dt;if(UP.y[i]>freezeY+30)resetUp(i);
+    const o=i*6,y=UP.y[i],L=3.2;upPos[o]=UP.x[i];upPos[o+1]=y-L;upPos[o+2]=UP.z[i];upPos[o+3]=UP.x[i];upPos[o+4]=y;upPos[o+5]=UP.z[i];
+    const f=smooth(25,34,y)*smooth(freezeY+30,freezeY+18,y)*amt*.55;const c=i*8;
+    upCol[c]=upCol[c+4]=1;upCol[c+1]=upCol[c+5]=.62;upCol[c+2]=upCol[c+6]=.38;upCol[c+3]=0;upCol[c+7]=f;}
+  upPA.needsUpdate=upCA.needsUpdate=true;upLines.visible=amt>.01;
+}
+
+/* --- freezing level plane --- */
+const fzMat=new THREE.ShaderMaterial({uniforms:{uOp:{value:0},uTime:{value:0}},
+  vertexShader:`varying vec2 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uOp,uTime;varying vec2 vW;void main(){vec2 c=vW-vec2(60.,-30.);float r=length(c)/190.;float fade=smoothstep(1.,.55,r);
+    vec2 g=abs(fract(vW/12.)-.5);float line=smoothstep(.47,.5,max(g.x,g.y));
+    float dash=step(.5,fract((vW.x+vW.y)/8.+uTime*.2));
+    float a=uOp*fade*(.07+.22*line*dash);gl_FragColor=vec4(.62,.86,1.,a);}`,
+  transparent:true,depthWrite:false,side:THREE.DoubleSide});
+const fzPlane=new THREE.Mesh(new THREE.PlaneGeometry(400,400),fzMat);fzPlane.rotation.x=-Math.PI/2;fzPlane.position.set(60,40,-30);fzPlane.renderOrder=1;scene.add(fzPlane);
+
+/* ============================== state ============================== */
+const LAPSE=0.25;
+let freezeY=40;
+const DEF={sunElev:38,overcast:0,fog:.0016,tGround:14,vapor:0,c1Grow:1,c1Dark:0,c1Scale:1,c2Grow:0,c2Dark:0,rainC1:0,precipC2:0,groundFog:0,freezeVis:0,hail:0,updraft:0,snowLine:44,precipIce:0,c2Op:1};
+const T={...DEF},S={...DEF};
+const RATE={sunElev:.6,overcast:.6,fog:.5,tGround:.7,vapor:1,c1Grow:1.2,c1Dark:.6,c1Scale:.6,c2Grow:.6,c2Dark:.6,rainC1:2,precipC2:2,groundFog:.35,freezeVis:1.5,hail:3,updraft:1.5,snowLine:.25,precipIce:3,c2Op:1};
+function snap(keys){for(const k of keys)S[k]=T[k];}
+
+/* ============================== labels ============================== */
+const LBL={
+  sea:{t:'海水受熱',p:()=>[-112,2,52]},
+  vapor:{t:'水蒸氣（看不見的氣體）',p:()=>[-95,30,40]},
+  cool:{t:'高空氣溫較低',p:()=>[-60,54,40],c:'cold'},
+  drops:{t:'小水滴',p:()=>[-30,48,30]},
+  cloud1:{t:'雲：大量小水滴聚集',p:()=>[-12,84,8]},
+  heavy:{t:'小水滴聚集，愈來愈重',p:()=>[-12,58,22]},
+  rain:{t:'降雨',p:()=>[-20,28,28]},
+  c2:{t:'高空的雲',p:()=>[75,C2_BASE+64,-45]},
+  crystal:{t:'冰晶',p:()=>[70,C2_BASE+38,-28],c:'cold'},
+  droplet2:{t:'小水滴隨氣流上升',p:()=>[82,C2_BASE+8,-30]},
+  falling:{t:'冰晶因重力下降',p:()=>[75,C2_BASE-6,-40],c:'cold'},
+  freeze:{t:'0°C 凍結層',p:()=>[-10,freezeY,40],c:'cold'},
+  snow:{t:'降雪（全程 ≤ 0°C）',p:()=>[62,PEAK_H+6,-30],c:'cold'},
+  melt:{t:'冰晶在 0°C 以上融化',p:()=>[50,freezeY-2,-22],c:'warm'},
+  rain2:{t:'降雨',p:()=>[48,26,-14]},
+  snowzone:{t:'凍結層以上：雪',p:()=>[78,freezeY+14,-40],c:'cold'},
+  rainzone:{t:'凍結層以下：雪融化成雨',p:()=>[40,Math.max(8,freezeY-16),-14],c:'warm'},
+  fog:{t:'霧：接近地面的小水滴',p:()=>[18,9,52]},
+  ground:{t:'清晨地面氣溫明顯下降',p:()=>[-30,3,92],c:'cold'},
+  updraft:{t:'強烈上升的暖氣流',p:()=>[c2.c.x+16,34,c2.c.z],c:'warm'},
+  hail:{t:'冰雹在凍結層以上翻滾、變大',p:()=>[c2.c.x-6,freezeY+30,c2.c.z+10],c:'cold'},
+  hailfall:{t:'上升氣流承托不到，冰雹掉落',p:()=>[c2.c.x-18,30,c2.c.z+14]},
+};
+const labelsEl=document.getElementById('labels');
+for(const k in LBL){const e=document.createElement('div');e.className='lbl'+(LBL[k].c?' '+LBL[k].c:'');e.textContent=LBL[k].t;labelsEl.appendChild(e);LBL[k].el=e;LBL[k].on=false;}
+let activeLabels=new Set();
+function setLabels(list){activeLabels=new Set(list);}
+const _v=new THREE.Vector3();
+function updateLabels(){
+  const w=innerWidth,h=innerHeight;
+  for(const k in LBL){const L=LBL[k];const on=activeLabels.has(k);
+    if(on){const p=L.p();_v.set(p[0],p[1],p[2]).project(camera);const vis=_v.z<1&&Math.abs(_v.x)<1.1&&Math.abs(_v.y)<1.1;
+      if(vis){L.el.style.transform=`translate(${(_v.x*.5+.5)*w}px,${(-_v.y*.5+.5)*h}px) translate(-50%,calc(-100% - 18px))`;}
+      L.el.classList.toggle('show',vis);}else L.el.classList.remove('show');}
+}
+
+/* ============================== camera tween ============================== */
+let camTw=null;
+function flyTo(pos,tgt,dur=2.6){camTw={p0:camera.position.clone(),t0:controls.target.clone(),p1:new THREE.Vector3(...pos),t1:new THREE.Vector3(...tgt),t:0,d:dur};}
+function updateCam(dt){if(!camTw)return;camTw.t+=dt;const e=ease(clamp(camTw.t/camTw.d,0,1));
+  camera.position.lerpVectors(camTw.p0,camTw.p1,e);controls.target.lerpVectors(camTw.t0,camTw.t1,e);if(camTw.t>=camTw.d)camTw=null;}
+controls.addEventListener('start',()=>{camTw=null;});
+
+/* ============================== microscope inset ============================== */
+const mcv=document.getElementById('microCv'),mctx=mcv.getContext('2d');
+const microTag=document.getElementById('microTag'),microCap=document.getElementById('microCap');
+let insetMode='gas',insetT=0;
+const mol=[];for(let i=0;i<40;i++)mol.push({x:R(-80,80),y:R(-80,80),vx:R(-1,1),vy:R(-1,1),a:R(0,6.28),va:R(-2,2),ph:R(0,6.28)});
+const lattice=[];{const r=17;const hexes=[[0,0],[1,0],[-1,0],[.5,.866],[-.5,.866],[.5,-.866],[-.5,-.866]];
+  const seen=new Set();for(const [hx,hy] of hexes){const cx=hx*r*Math.sqrt(3)*1.0*1.73/1.73*1.0,cy=hy*r*Math.sqrt(3);
+    for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;const x=Math.round((hx*r*3**.5*1.0+Math.cos(a)*r)*10)/10,y=Math.round((hy*r*3**.5+Math.sin(a)*r)*10)/10;const key=Math.round(x)+','+Math.round(y);if(!seen.has(key)){seen.add(key);lattice.push([x,y]);}}}}
+function liquidPos(i,n,t){const ga=2.39996;const rr=6.6*Math.sqrt(i+.5);return [Math.cos(i*ga)*rr+Math.sin(t*1.7+i)*2.2,Math.sin(i*ga)*rr+Math.cos(t*1.5+i*1.3)*2.2];}
+function drawMol(x,y,s,a,al=1){
+  const c=mctx;c.save();c.globalAlpha=al;c.translate(x,y);c.rotate(a);
+  const hA=52.25*Math.PI/180;
+  for(const sg of[-1,1]){const hx=Math.sin(hA*sg)*s*1.05,hy=Math.cos(hA)*s*1.05;const g=c.createRadialGradient(hx-s*.15,hy-s*.15,0,hx,hy,s*.55);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9c4cf');c.fillStyle=g;c.beginPath();c.arc(hx,hy,s*.5,0,6.283);c.fill();}
+  const g=c.createRadialGradient(-s*.3,-s*.3,0,0,0,s);g.addColorStop(0,'#ff8d84');g.addColorStop(1,'#c0392b');c.fillStyle=g;c.beginPath();c.arc(0,0,s*.78,0,6.283);c.fill();
+  c.restore();
+}
+function drawInset(dt){
+  insetT+=dt;const c=mctx,W=416;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,W);c.save();c.beginPath();c.arc(W/2,W/2,W/2-4,0,6.283);c.clip();c.translate(W/2,W/2);c.scale(2,2);
+  const t=insetT;
+  if(insetMode==='gas'){
+    for(let i=0;i<16;i++){const m=mol[i];m.x+=m.vx*dt*70;m.y+=m.vy*dt*70;m.a+=m.va*dt;if(Math.hypot(m.x,m.y)>88){const n=Math.atan2(m.y,m.x);m.vx=-Math.cos(n)*Math.abs(R(.6,1.2));m.vy=-Math.sin(n)*Math.abs(R(.6,1.2));m.x*=.98;m.y*=.98;}drawMol(m.x,m.y,7,m.a);}
+  }else if(insetMode==='liquid'||insetMode==='drop'){
+    const n=insetMode==='drop'?40:30;c.fillStyle='rgba(120,190,255,.10)';c.beginPath();c.arc(0,0,6.6*Math.sqrt(n)+8,0,6.283);c.fill();
+    for(let i=0;i<n;i++){const [x,y]=liquidPos(i,n,t);drawMol(x,y,6,t*.6+i);}
+  }else if(insetMode==='merge'){
+    const cyc=(t%9)/9;const d=Math.max(0,1-ease(clamp(cyc*1.6,0,1)))*48;
+    for(const [ox,n0] of[[-d,0],[d,15]]){for(let i=0;i<15;i++){const [x,y]=liquidPos(d<2?i+n0:i,30,t);drawMol(x*(d<2?1:.95)+ox,y,5.6,t*.6+i+n0);}}
+  }else if(insetMode==='solid'||insetMode==='melt'){
+    const m=insetMode==='melt'?(.5-.5*Math.cos(t*.7)):0;
+    c.strokeStyle=`rgba(160,220,255,${.35*(1-m)})`;c.lineWidth=1;c.setLineDash([2,3]);
+    for(let i=0;i<lattice.length;i++)for(let j=i+1;j<lattice.length;j++){const a=lattice[i],b=lattice[j];if(Math.hypot(a[0]-b[0],a[1]-b[1])<18){c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}}
+    c.setLineDash([]);
+    lattice.forEach((p,i)=>{const [lx,ly]=liquidPos(i,lattice.length,t);const x=lerp(p[0]+Math.sin(t*6+i)*.7,lx,m),y=lerp(p[1]+Math.cos(t*6+i)*.7,ly,m);drawMol(x,y,5.4,lerp(i*1.047,t*.6+i,m));});
+  }else if(insetMode==='fog'){
+    for(let i=0;i<26;i++){const m=mol[i];const x=((m.x+t*6+100)%200)-100,y=m.y+Math.sin(t*.6+m.ph)*4;const r=2.2+(i%5)*.9;
+      const g=c.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(150,200,240,.5)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();}
+    c.fillStyle='rgba(255,255,255,.08)';c.fillRect(-100,-100,200,200);
+  }else if(insetMode==='hail'){
+    const layers=1+Math.floor((t%10)/1.6);const R0=14;
+    for(let k=Math.min(layers,6);k>=1;k--){const r=R0+k*10;c.beginPath();for(let a=0;a<=64;a++){const an=a/64*6.283;const rr=r+Math.sin(an*5+k)*1.4+Math.sin(an*3-k*2)*1.2;c.lineTo(Math.cos(an)*rr,Math.sin(an)*rr);}c.closePath();
+      c.fillStyle=k%2?'rgba(235,242,250,.95)':'rgba(170,200,225,.9)';c.fill();}
+    const g=c.createRadialGradient(-4,-4,0,0,0,R0);g.addColorStop(0,'#fff');g.addColorStop(1,'#d9e6f2');c.fillStyle=g;c.beginPath();c.arc(0,0,R0,0,6.283);c.fill();
+    c.fillStyle='#456';c.font='9px sans-serif';c.textAlign='center';c.fillText('冰晶核心',0,3);
+  }
+  c.restore();
+}
+const INSET={gas:['氣態','水蒸氣：水分子分散，快速地四處移動，所以看不見。'],
+  liquid:['液態','小水滴：水分子靠近在一起，聚成極細小的水滴。'],
+  merge:['液態','小水滴互相碰撞、合併，變成較大、較重的水滴。'],
+  drop:['液態','雨點：由很多小水滴合併而成，重得會落下。'],
+  solid:['固態','冰晶：水分子排列成六角形，所以雪花有六個角。'],
+  melt:['固態 → 液態','氣溫高於 0°C 時，冰晶的排列鬆散，融化成水。'],
+  fog:['液態','霧：大量小水滴飄浮在接近地面的空氣中。'],
+  hail:['固態','冰雹切面：每上下翻滾一次，就多包裹一層冰，形成一圈圈紋理。']};
+function setInset(m){insetMode=m;insetT=0;microTag.textContent=INSET[m][0];microCap.textContent=INSET[m][1];}
+
+/* ============================== thermometer ============================== */
+const tsvg=document.getElementById('thermoSvg');
+const HMAX=130,yOf=h=>310-h/HMAX*290;
+tsvg.innerHTML=`<defs><linearGradient id="tg" x1="0" y1="1" x2="0" y2="0"><stop id="g0" offset="0" stop-color="#f08a4b"/><stop id="g1" offset=".4" stop-color="#e8e1c4"/><stop id="g2" offset=".41" stop-color="#bfe3ff"/><stop id="g3" offset="1" stop-color="#4f8fd6"/></linearGradient></defs>
+<rect x="14" y="${yOf(HMAX)}" width="10" height="${yOf(0)-yOf(HMAX)}" rx="5" fill="url(#tg)" opacity=".9"/>
+<g id="tMarks"></g>
+<line id="fzLine" x1="6" x2="146" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text id="fzTxt" x="146" text-anchor="end" font-size="11.5" fill="#bfe8ff">0°C 凍結層</text>`;
+const tMarks=tsvg.querySelector('#tMarks'),fzLine=tsvg.querySelector('#fzLine'),fzTxt=tsvg.querySelector('#fzTxt');
+const MARKS=[['雲頂',()=>C2_BASE+58],['雲底',()=>C2_BASE],['山頂',()=>PEAK_H],['地面',()=>0]];
+tMarks.innerHTML=MARKS.map((m,i)=>`<g data-i="${i}"><line x1="26" x2="34" stroke="rgba(255,255,255,.5)"/><text x="38" font-size="12" fill="#dfe6ec"></text></g>`).join('');
+function updateThermo(){
+  const tg=S.tGround;
+  [...tMarks.children].forEach((g,i)=>{const h=MARKS[i][1]();const y=yOf(h);const tt=tg-LAPSE*h;g.querySelector('line').setAttribute('y1',y);g.querySelector('line').setAttribute('y2',y);
+    const tx=g.querySelector('text');tx.setAttribute('y',y+4);tx.textContent=`${MARKS[i][0]}  ${tt.toFixed(0)}°C`;});
+  const fy=yOf(clamp(freezeY,0,HMAX));fzLine.setAttribute('y1',fy);fzLine.setAttribute('y2',fy);fzTxt.setAttribute('y',fy-5);
+  const vis=freezeY>=0&&freezeY<=HMAX;fzLine.style.opacity=fzTxt.style.opacity=vis?1:0;
+  const o=clamp(freezeY/HMAX,0,1);tsvg.querySelector('#g1').setAttribute('offset',Math.max(0,o-.01));tsvg.querySelector('#g2').setAttribute('offset',o);
+}
+
+/* ============================== audio ============================== */
+let AC=null,rainGain=null,windGain=null,soundOn=false;
+function initAudio(){
+  if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();
+  const len=AC.sampleRate*3,buf=AC.createBuffer(2,len,AC.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;d[i]=w;}}
+  const mk=()=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s;};
+  const r=mk(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;
+  rainGain=AC.createGain();rainGain.gain.value=0;r.connect(hp).connect(lp).connect(rainGain).connect(AC.destination);
+  const w=mk(),wl=AC.createBiquadFilter();wl.type='lowpass';wl.frequency.value=380;windGain=AC.createGain();windGain.gain.value=0;w.connect(wl).connect(windGain).connect(AC.destination);
+}
+const soundBtn=document.getElementById('soundBtn');
+soundBtn.onclick=()=>{initAudio();soundOn=!soundOn;AC.resume();soundBtn.textContent='聲音：'+(soundOn?'開':'關');soundBtn.classList.toggle('on',soundOn);};
+function updateAudio(time,rainAmt){if(!AC)return;const k=soundOn?1:0;
+  rainGain.gain.setTargetAtTime(k*rainAmt*.22,AC.currentTime,.4);
+  windGain.gain.setTargetAtTime(k*(.05+.05*Math.sin(time*.3)+.12*S.overcast),AC.currentTime,.8);}
+
+/* ============================== steps ============================== */
+const STEPS=[
+ {badge:'①',title:'海水受熱',
+  text:'太陽照射海面，<b>海水</b>受熱後<b>蒸發</b>，變成<b>水蒸氣</b>上升到空中。水蒸氣是氣體，肉眼是看不見的（動畫用淡淡的白色表示）。',
+  chain:[['n','海水'],['a','蒸發'],['n','水蒸氣']],cam:[[-235,48,-80],[-80,20,40]],inset:'gas',labels:['sea','vapor'],dur:14,
+  enter(){Object.assign(T,{vapor:1,c1Grow:0,c2Grow:0,sunElev:42,tGround:24});snap(['c1Grow','c2Grow','c1Dark','c2Dark']);}},
+ {badge:'②',title:'在高空，水蒸氣遇冷',
+  text:'水蒸氣上升到高空，那裏的氣溫較低。水蒸氣遇冷<b>凝結</b>成極細小的<b>小水滴</b>；大量小水滴聚集在一起，就成為我們看見的<b>雲</b>。',
+  chain:[['n','水蒸氣'],['a','凝結'],['n','小水滴'],['a',''],['n','雲']],cam:[[-135,32,150],[-12,58,8]],inset:'gas',labels:['vapor','cool','drops','cloud1'],dur:16,thermo:true,
+  enter(){Object.assign(T,{vapor:1,c1Grow:0,c2Grow:0,tGround:24});snap(['c1Grow','c1Dark']);setMicroMode('condense');},
+  update(t){T.c1Grow=smooth(2,12,t);if(t>3.5&&insetMode==='gas')setInset('liquid');}},
+ {badge:'③',title:'雲中的小水滴聚集，變得愈來愈重',
+  text:'雲中的小水滴互相碰撞、<b>聚集</b>，合併成較大的水滴，變得<b>愈來愈重</b>。雲層也變得愈來愈厚、愈來愈暗。',
+  chain:[['n','小水滴'],['a','聚集'],['n','大水滴'],['a',''],['n','愈來愈重']],cam:[[-82,58,98],[-12,64,8]],inset:'merge',labels:['cloud1','heavy'],dur:14,
+  enter(){Object.assign(T,{vapor:.35,c1Grow:1,c1Scale:1.25,c2Grow:0,overcast:.3});setMicroMode('merge');},
+  update(t){T.c1Dark=lerp(.1,.72,smooth(0,9,t));}},
+ {badge:'④',title:'降雨',
+  text:'當水滴重得空氣再也托不住時，便受<b>重力</b>影響從雲中落下，這就是<b>雨</b>。留意雨點落在海面和地面濺起的水花。',
+  chain:[['n','大水滴'],['a','重力'],['n','雨']],cam:[[-150,30,150],[-8,30,4]],inset:'drop',labels:['cloud1','rain'],dur:14,
+  enter(){Object.assign(T,{c1Grow:1,c1Scale:1.25,c1Dark:.8,overcast:.55,rainC1:1,tGround:24});setMicroMode('off');}},
+ {badge:'⑤',title:'雲中的小水滴上升，遇冷',
+  text:'雲中的小水滴隨上升的氣流升得更高。高空的氣溫低於 0°C，小水滴遇冷<b>凝結</b>成<b>冰晶</b>。留意小水滴升到高處後變成閃亮的六角形冰晶。',
+  chain:[['n','小水滴'],['a','凝結'],['n','冰晶']],cam:[[2,92,92],[75,94,-45]],inset:'solid',labels:['c2','droplet2','crystal','freeze'],dur:15,thermo:true,
+  enter(){Object.assign(T,{c1Dark:.35,c1Scale:1.1,rainC1:0,overcast:.3,c2Grow:1,c2Dark:.15,freezeVis:1,tGround:10});if(S.c2Grow<.5)S.c2Grow=.2;setMicroMode('rise');}},
+ {badge:'⑥',title:'冰晶聚集，因重力而下降',
+  text:'冰晶互相黏附、<b>聚集</b>，變得愈來愈大、愈來愈重，便因<b>重力</b>而從雲中下降。',
+  chain:[['n','冰晶'],['a','聚集'],['n','較大的冰晶'],['a','重力'],['n','下降']],cam:[[8,78,92],[75,74,-45]],inset:'solid',labels:['c2','crystal','falling','freeze'],dur:14,thermo:true,
+  enter(){Object.assign(T,{c2Grow:1,c2Dark:.3,freezeVis:1,tGround:2,overcast:.35});setMicroMode('gather');},
+  update(t){T.precipC2=t>5.5?.3:0;T.precipIce=1;}},
+ {badge:'⑦→⑧',title:'下降時，氣溫是 0°C 或低於 0°C',
+  text:'如果冰晶下降途中，空氣的溫度一直是 <b>0°C 或低於 0°C</b>，冰晶不會融化，落到地面便是<b>雪</b>。看看山上慢慢鋪上一層白雪。',
+  chain:[['n','冰晶'],['a','≤ 0°C'],['n','雪']],cam:[[-25,52,110],[72,42,-42]],inset:'solid',labels:['snow','freeze'],dur:16,thermo:true,
+  enter(){Object.assign(T,{c2Grow:1,c2Dark:.5,overcast:.5,freezeVis:1,tGround:2,precipC2:1,snowLine:20,precipIce:0});setMicroMode('off');}},
+ {badge:'⑨→④',title:'下降時，氣溫高於 0°C',
+  text:'如果冰晶下降時，空氣的溫度<b>高於 0°C</b>，冰晶便會<b>融化</b>成水，落到地面就是<b>雨</b>。留意冰晶一穿過 0°C 凍結層就變成雨點。',
+  chain:[['n','冰晶'],['a','> 0°C 融化'],['n','雨']],cam:[[-12,64,98],[70,58,-40]],inset:'melt',labels:['freeze','melt','rain2'],dur:15,thermo:true,
+  enter(){Object.assign(T,{c2Grow:1,c2Dark:.5,overcast:.5,freezeVis:1,tGround:15.5,precipC2:1,snowLine:44,precipIce:1});setMicroMode('off');}},
+ {badge:'⑩',title:'接近地面時，若氣溫高於 0°C',
+  text:'雪在高空形成，但落到<b>接近地面</b>時，如果氣溫<b>高於 0°C</b>，雪便會融化成<b>雨</b>。所以同一場降水，山頂下雪，山腳卻下雨。',
+  chain:[['n','雪'],['a','接近地面 > 0°C'],['n','雨']],cam:[[-50,40,112],[66,34,-38]],inset:'melt',labels:['freeze','snowzone','rainzone'],dur:16,thermo:true,
+  enter(){Object.assign(T,{c2Grow:1,c2Dark:.5,overcast:.5,freezeVis:1,tGround:9,precipC2:1,snowLine:33,precipIce:0});setMicroMode('off');}},
+ {badge:'⑪',title:'地面的水蒸氣遇冷',
+  text:'清晨時，地面的氣溫<b>明顯下降</b>。接近地面的<b>水蒸氣</b>遇冷<b>凝結</b>成小水滴，飄浮在空氣中，就形成了<b>霧</b>。霧可以說是貼近地面的雲。',
+  chain:[['n','水蒸氣'],['a','凝結'],['n','霧']],cam:[[-70,36,155],[20,4,36]],inset:'fog',labels:['fog','ground'],dur:16,
+  enter(){Object.assign(T,{sunElev:9,overcast:0,c1Grow:.35,c1Dark:0,c1Scale:1,c2Grow:.0,c2Dark:0,tGround:5,fog:.0022});setMicroMode('off');},
+  update(t){T.groundFog=smooth(1,10,t);}},
+ {badge:'延伸',ext:true,title:'冰雹是怎樣形成的？',
+  text:'在<b>強烈的上升暖氣流</b>中，冰晶在凍結層以上不停翻滾，表面不斷有小水滴凝結成冰，一層一層包裹，體積逐漸增大，成為<b>冰雹</b>。當上升氣流承托不到它的重量，冰雹便掉落地面。',
+  chain:[['n','冰晶'],['a','上下翻滾'],['n','一層層結冰'],['a','重力'],['n','冰雹']],cam:[[-30,82,95],[72,74,-42]],inset:'hail',labels:['updraft','freeze','hail','hailfall'],dur:20,thermo:true,
+  enter(){Object.assign(T,{c2Grow:1,c2Dark:.62,overcast:.6,freezeVis:1,tGround:18,hail:1,updraft:1,precipC2:.25,precipIce:0,c2Op:.42});if(S.c2Grow<.5)S.c2Grow=.3;setMicroMode('off');}},
+];
+const DEFAULT_ENV={sunElev:38,overcast:0,fog:.0016,vapor:0,c1Grow:1,c1Dark:0,c1Scale:1,c2Grow:0,c2Dark:0,rainC1:0,precipC2:0,groundFog:0,freezeVis:0,hail:0,updraft:0,tGround:14,precipIce:0,c2Op:1};
+
+const $=id=>document.getElementById(id);
+/* ============================== interactive thinking questions ============================== */
+const THINK=[
+ {q:'為什麼我們平時在海邊，看不見海水變成水蒸氣升上天空？',
+  opts:[
+    ['A','因為水蒸氣是無色透明的氣體',true,'答對了！動畫裏的淡白色只是幫我們觀察，真實的水蒸氣肉眼看不見，正如熱水壺嘴剛冒出的地方其實是透明的。'],
+    ['B','因為海水只有在冬天才會蒸發',false,'再想想：海水受熱才會蒸發得快，夏天陽光猛烈，蒸發反而更快呢！'],
+    ['C','因為水蒸氣會直接沉到海底',false,'水蒸氣受熱後會向高空上升，不會沉到海底喔！']
+  ]},
+ {q:'天空上的白雲，其實是由什麼組成的？',
+  opts:[
+    ['A','看不見的水蒸氣',false,'小心陷阱！水蒸氣是看不見的氣體，我們能看見雲，是因為它已經遇冷變回液態了。'],
+    ['B','大量極細小的水滴',true,'答對了！水蒸氣在高空遇冷凝結成數不清的小水滴，聚在一起就是我們看見的雲。'],
+    ['C','飄浮在空中的棉花',false,'雲看起來像棉花，但它其實全部是由微小的水滴（或冰晶）組成的！']
+  ]},
+ {q:'為什麼下雨前，天空的雲常常會變得灰灰暗暗的？',
+  opts:[
+    ['A','小水滴愈積愈多、雲層變厚，擋住了陽光',true,'答對了！雲中的水滴變多變大，陽光不容易穿透厚厚的雲層，所以從地面往上看雲底就變暗了。'],
+    ['B','雲被工廠的濃煙熏黑了',false,'不是濃煙喔！雨雲依然是水，只是雲層變得又厚又密，透不過陽光。'],
+    ['C','太陽在下雨前突然熄滅了',false,'太陽還在雲層上面照耀着，只是光被厚雲擋住了。']
+  ]},
+ {q:'本來飄在空中的小水滴，為什麼最後會掉下來變成雨？',
+  opts:[
+    ['A','因為大風把它們全都吹向地面',false,'風主要令雨點斜斜地落，真正把雨拉向地面的是地球的重力。'],
+    ['B','水滴合併變重，空氣托不住，受重力落下',true,'答對了！小水滴不斷合併變大，重得空氣承托不住時，就會受重力影響掉下來變成雨。']
+  ]},
+ {q:'細看左上角的「放大觀察」，為什麼雪花和冰晶常常呈現六角形？',
+  opts:[
+    ['A','水分子結冰時會自然排列成六角形結構',true,'答對了！氣溫低於 0°C 時，水分子會整齊地排成六邊形晶格，長大後就變成六角形雪花。'],
+    ['B','被高空的強風吹成六角形',false,'風只會吹動雪花，六角形是由水分子本身的排列決定的。']
+  ]},
+ {q:'冰晶在雲中聚集並開始下降時，落到地面就一定會是雪嗎？',
+  opts:[
+    ['A','一定會是雪，因為它原本就是冰',false,'不一定喔！如果下降途中的空氣高於 0°C，冰晶在半空就會融化呢！'],
+    ['B','不一定，要看下降途中空氣的溫度',true,'答對了！高空很多降水一開始都是冰晶，最後變成雪還是雨，取決於下降途中的氣溫。']
+  ]},
+ {q:'看看右邊的溫度計，要讓地面真的下雪，冰晶下降途中的氣溫需要怎樣？',
+  opts:[
+    ['A','全程保持在 0°C 或以下',true,'答對了！只有一路都夠冷，冰晶才不會融化，能以雪花的形態落到地面。'],
+    ['B','只要雲裏面是 0°C 以下就可以了',false,'如果接近地面的空氣高於 0°C，雪花落下來之前就會融化成雨喔！']
+  ]},
+ {q:'為什麼香港夏天有時會下起涼涼的雨，在高空時原來可能是冰晶？',
+  opts:[
+    ['A','冰晶落到高於 0°C 的空氣時融化成雨點',true,'答對了！高空很冷，水滴先結成冰晶；穿過 0°C 凍結層後融化成水，落到地面就是雨。'],
+    ['B','因為雨點在半空被太陽曬得沸騰了',false,'不需要沸騰，只要空氣溫度高於 0°C，冰晶就會融化成液態水。']
+  ]},
+ {q:'同一場天氣裏，為什麼有時會出現「山頂下雪，山腳卻下雨」？',
+  opts:[
+    ['A','山頂較高且 ≤ 0°C，山腳 > 0°C，雪落下時融化了',true,'答對了！愈高愈冷，當 0°C 凍結層剛好在山腰時，山頂留住白雪，雪落到山腳前就融化成雨。'],
+    ['B','因為山腳上空沒有雲',false,'雲就在整座山上方，真正造成分別的是不同高度的氣溫不同。']
+  ]},
+ {q:'為什麼大霧通常出現在清晨，太陽出來後便會慢慢散去？',
+  opts:[
+    ['A','清晨地面冷，水蒸氣凝結成霧；日出回暖後蒸發散去',true,'答對了！霧就是貼近地面的小水滴，日出後氣溫回升，小水滴再次蒸發成看不見的水蒸氣。'],
+    ['B','因為霧在白天會全部飛上太空',false,'霧不會飛上太空，只是受熱蒸發回水蒸氣留在空氣中。']
+  ]},
+ {q:'冰雹切開後有一圈圈像洋蔥的紋理，這是怎樣形成的？',
+  opts:[
+    ['A','冰晶在強烈上升氣流中反覆翻滾，一層層結冰變大',true,'答對了！每次被上升氣流推回凍結層以上，表面就多包裹一層冰，形成一圈圈年輪般的紋理。'],
+    ['B','因為冰雹掉到地面後滾動黏上泥沙',false,'冰雹的圈紋是在高空雲層裏一層層結冰形成的，不是在地面滾出來的。']
+  ]}
+];
+const thinkDone=new Set();
+const thinkPicked=new Array(STEPS.length).fill(-1);
+function renderThink(idx){
+  const item=THINK[idx];if(!item)return;
+  $('thQ').textContent=item.q;
+  const optsEl=$('thOpts'),fb=$('thFb');
+  optsEl.innerHTML='';fb.className='thFb';fb.textContent='';
+  item.opts.forEach(([key,label,ok,exp],j)=>{
+    const btn=document.createElement('button');btn.className='thOpt';
+    btn.innerHTML=`<b>${key}.</b><span>${label}</span>`;
+    btn.onclick=()=>{
+      thinkPicked[idx]=j;
+      if(ok)thinkDone.add(idx);
+      applyThinkState(idx);
+    };
+    optsEl.appendChild(btn);
+  });
+  applyThinkState(idx);
+}
+function applyThinkState(idx){
+  const item=THINK[idx],picked=thinkPicked[idx],optsEl=$('thOpts'),fb=$('thFb');
+  [...optsEl.children].forEach((b,j)=>{
+    b.classList.remove('ok','try');
+    if(j===picked)b.classList.add(item.opts[j][2]?'ok':'try');
+  });
+  if(picked>=0){
+    const ok=item.opts[picked][2];
+    fb.className='thFb show '+(ok?'ok':'try');
+    fb.textContent=item.opts[picked][3];
+  }
+  $('thStat').textContent=`思考進度 ${thinkDone.size} / ${STEPS.length}`;
+  [...dotsEl.children].forEach((b,j)=>b.classList.toggle('asked',thinkDone.has(j)));
+}
+$('thToggle').onclick=()=>{
+  const c=$('think').classList.toggle('collapsed');
+  $('thToggle').textContent=c?'展開思考題':'收起';
+};
+
+/* ============================== UI: learn ============================== */
+let mode='learn',stepIdx=0,stepT=0,auto=false;
+const dotsEl=$('dots');
+STEPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.badge;b.onclick=()=>goStep(i);dotsEl.appendChild(b);});
+function goStep(i,fly=true){
+  stepIdx=clamp(i,0,STEPS.length-1);const s=STEPS[stepIdx];stepT=0;
+  Object.assign(T,DEFAULT_ENV);if(stepIdx<6||stepIdx===9)T.snowLine=44;
+  s.enter();setInset(s.inset);setLabels(s.labels);
+  if(fly)flyTo(s.cam[0],s.cam[1]);
+  $('stBadge').textContent=s.badge;$('stBadge').classList.toggle('ext',!!s.ext);$('stTitle').textContent=s.title;$('stText').innerHTML=s.text;
+  const ch=$('stChain');ch.innerHTML='';s.chain.forEach(([k,t],j)=>{const e=document.createElement('div');e.className=k;e.innerHTML=k==='a'?`<span>${t||'&nbsp;'}</span><i></i>`:t;ch.appendChild(e);setTimeout(()=>e.classList.add('show'),500+j*650);});
+  [...dotsEl.children].forEach((b,j)=>{b.classList.toggle('on',j===stepIdx);b.classList.toggle('done',j<stepIdx);});
+  $('prevBtn').disabled=stepIdx===0;$('nextBtn').textContent=stepIdx===STEPS.length-1?'完成':'下一步';
+  $('thermo').classList.toggle('hidden',!s.thermo);
+  renderThink(stepIdx);
+}
+$('prevBtn').onclick=()=>goStep(stepIdx-1);
+$('nextBtn').onclick=()=>{if(stepIdx===STEPS.length-1){setMode('quiz');}else goStep(stepIdx+1);};
+$('replayBtn').onclick=()=>goStep(stepIdx,false);
+$('autoChk').onchange=e=>{auto=e.target.checked;};
+
+/* ============================== UI: lab ============================== */
+const rSun=$('rSun'),rTemp=$('rTemp'),rWet=$('rWet'),rFog=$('rFog'),rHail=$('rHail');
+function labApply(){
+  $('vSun').textContent=rSun.value+'%';$('vTemp').textContent=rTemp.value+'°C';$('vWet').textContent=rWet.value+'%';
+  const wet=rWet.value/100,sun=rSun.value/100,fog=rFog.checked,hail=rHail.checked;
+  Object.assign(T,{vapor:sun*(fog?.2:1),c1Grow:.4+.6*Math.max(sun,wet),c1Scale:1+.25*wet,c1Dark:.75*wet,c2Grow:.25+.75*wet,c2Dark:.65*wet,overcast:.6*wet,rainC1:wet>.35?(wet-.35)*1.4:0,
+    precipC2:wet>.3?(wet-.3)*1.45:0,tGround:+rTemp.value,freezeVis:1,groundFog:fog?1:0,sunElev:fog?9:38,fog:fog?.0022:.0016,hail:hail?1:0,updraft:hail?1:0,precipIce:0,c2Op:hail?.5:1});
+}
+[rSun,rTemp,rWet,rFog,rHail].forEach(e=>e.addEventListener('input',labApply));
+function updateLabReadout(){
+  $('oFreeze').textContent=freezeY<=0?'地面以下':(freezeY>HMAX?'雲頂以上':'約 '+(freezeY*100).toFixed(0)+' 米');
+  const pt=S.tGround-LAPSE*PEAK_H;$('oPeakT').textContent=pt.toFixed(1)+'°C';
+  const pr=S.precipC2>.05;const kind=h=>!pr?'沒有降水':(h>freezeY-4?'雪':'雨');
+  $('oPeak').textContent=kind(PEAK_H);$('oFoot').textContent=kind(8);
+}
+
+/* ============================== mode switching ============================== */
+function setMode(m){
+  mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  $('learn').classList.toggle('gone',m!=='learn');$('think').classList.toggle('gone',m!=='learn');
+  $('lab').classList.toggle('gone',m!=='lab');$('labTip').classList.toggle('gone',m!=='lab');
+  $('quiz').classList.toggle('open',m==='quiz');
+  $('micro').classList.toggle('gone',m==='lab');
+  if(m==='learn'){goStep(stepIdx);}
+  if(m==='lab'){Object.assign(T,DEFAULT_ENV);labApply();setLabels(['freeze','c2']);setMicroMode('off');$('thermo').classList.remove('hidden');flyTo([-190,80,185],[45,45,-30],2.4);}
+  if(m==='quiz'){layoutQuiz();}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#intro [data-go]').forEach(b=>b.onclick=()=>{$('intro').classList.add('hide');initAudio();setMode(b.dataset.go);});
+$('qBack').onclick=()=>setMode('learn');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='quiz')setMode('learn');});
+
+/* ============================== quiz ============================== */
+const OPTS=[['A','雲'],['B','蒸發'],['C','冰晶'],['D','雨'],['E','凝結'],['F','水蒸氣'],['G','霧'],['H','雪'],['I','小水滴']];
+const ZONES=[[121,546,'B'],[185,554,'F'],[326,301,'E'],[390,313,'I'],[457,316,'A'],[585,491,'D'],[733,128,'E'],[797,134,'C'],[948,455,'H'],[860,652,'D'],[379,558,'E'],[449,567,'G']];
+const PLAYS=[[22,494,0],[228,268,1],[494,236,2],[538,491,3],[620,84,4],[712,227,5],[908,242,6],[880,455,6],[672,344,7],[738,629,8],[280,506,9]];
+const ws=$('ws');ws.style.backgroundImage=`url(${WORKSHEET_SRC})`;
+const zoneEls=[];let activeZone=-1;const answers=new Array(ZONES.length).fill(null);
+ZONES.forEach(([x,y],i)=>{const b=document.createElement('button');b.className='zone';
+  b.style.left=((x-27)/1123*100)+'%';b.style.top=((y-15)/794*100)+'%';b.style.width=(54/1123*100)+'%';b.style.height=(30/794*100)+'%';
+  b.onclick=()=>selectZone(i);
+  b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('drag');});b.addEventListener('dragleave',()=>b.classList.remove('drag'));
+  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drag');const l=e.dataTransfer.getData('text');if(l){fillZone(i,l);}});
+  ws.appendChild(b);zoneEls.push(b);});
+PLAYS.forEach(([x,y,s])=>{const b=document.createElement('button');b.className='play';b.title='觀看動畫';b.innerHTML='<svg viewBox="0 0 10 10"><path d="M1 0 L10 5 L1 10Z" fill="#fff"/></svg>';
+  b.style.left=((x-14)/1123*100)+'%';b.style.top=(y/794*100)+'%';b.onclick=()=>{stepIdx=s;setMode('learn');};ws.appendChild(b);});
+const chipsEl=$('chips');
+OPTS.forEach(([l,w])=>{const c=document.createElement('button');c.className='chip';c.draggable=true;c.innerHTML=`<b>${l}</b>${w}`;
+  c.onclick=()=>{if(activeZone<0){const f=answers.findIndex(a=>!a);if(f>=0)selectZone(f);else return;}fillZone(activeZone,l,true);};
+  c.addEventListener('dragstart',e=>e.dataTransfer.setData('text',l));chipsEl.appendChild(c);});
+function selectZone(i){activeZone=i;zoneEls.forEach((z,j)=>z.classList.toggle('active',j===i));}
+function renderZone(i){const z=zoneEls[i],a=answers[i];z.classList.remove('ok','bad');z.classList.toggle('filled',!!a);z.innerHTML=a?a:'';}
+function fillZone(i,l,advance){answers[i]=l;renderZone(i);if(advance){const n=answers.findIndex((a,j)=>!a&&j>i);const n2=n>=0?n:answers.findIndex(a=>!a);selectZone(n2);}$('score').textContent='';}
+$('qClear').onclick=()=>{if(activeZone>=0){answers[activeZone]=null;renderZone(activeZone);}};
+$('qReset').onclick=()=>{answers.fill(null);zoneEls.forEach((z,i)=>renderZone(i));selectZone(0);$('score').textContent='';};
+$('qShow').onclick=()=>{ZONES.forEach((z,i)=>{answers[i]=z[2];renderZone(i);zoneEls[i].classList.add('ok');});$('score').textContent='已顯示全部答案';};
+$('qCheck').onclick=()=>{let ok=0,filled=0;ZONES.forEach((z,i)=>{const e=zoneEls[i];e.classList.remove('ok','bad');void e.offsetWidth;if(!answers[i])return;filled++;if(answers[i]===z[2]){ok++;e.classList.add('ok');}else e.classList.add('bad');});
+  $('score').textContent=`答對 ${ok} / ${ZONES.length}`+(ok===ZONES.length?'　全部正確！':(filled<ZONES.length?'（還有空格）':'　按 ▶ 重溫動畫再試試'));};
+function layoutQuiz(){const w=ws.getBoundingClientRect().width;zoneEls.forEach(z=>z.style.fontSize=Math.max(11,w*.017)+'px');}
+addEventListener('resize',()=>{if(mode==='quiz')layoutQuiz();});
+selectZone(0);
+
+/* ============================== environment update ============================== */
+const _col=new THREE.Color(),_fog=new THREE.Color();
+let lastSnowRecolor=0;
+function updateEnv(dt,time){
+  for(const k in T){if(typeof T[k]!=='number')continue;const r=RATE[k]||1;S[k]+= (T[k]-S[k])*(1-Math.exp(-dt*r));}
+  freezeY=S.tGround/LAPSE;
+  const elev=S.sunElev,ov=S.overcast;
+  const phi=THREE.MathUtils.degToRad(90-elev),th=THREE.MathUtils.degToRad(SUN_AZ);sunDir.setFromSphericalCoords(1,phi,th);
+  su.sunPosition.value.copy(sunDir);water.material.uniforms.sunDirection.value.copy(sunDir);
+  su.turbidity.value=lerp(5.5,11,ov);su.rayleigh.value=lerp(1.5,.8,ov);
+  const dawn=1-smooth(4,26,elev);
+  sunLight.position.copy(sunLight.target.position).addScaledVector(sunDir,500);
+  sunLight.color.setRGB(1,lerp(.97,.68,dawn),lerp(.92,.48,dawn));
+  sunLight.intensity=6.2*(1-.82*ov)*smooth(-1,10,elev)*(1-.35*dawn);
+  hemi.intensity=2.3*(1-.38*ov)*(1-.3*dawn);
+  hemi.color.setRGB(lerp(.62,.75,dawn),lerp(.71,.68,dawn),lerp(.82,.70,dawn));
+  domeMat.uniforms.uOp.value=ov*.92;
+  // fog colour (display space) blended clear → overcast → dawn
+  _fog.setRGB(.72,.79,.87);_fog.lerp(_col.setRGB(.50,.53,.57),ov);_fog.lerp(_col.setRGB(.76,.76,.79),dawn*(1-ov));
+  domeMat.uniforms.uHor.value.copy(_fog).multiplyScalar(.95);domeMat.uniforms.uTop.value.copy(_fog).multiplyScalar(.72);
+  const fd=S.fog+S.groundFog*.0006+ov*.0006;
+  scene.fog.density=fd;
+  scene.fog.color.setRGB(Math.pow(_fog.r,2.2)*1.9,Math.pow(_fog.g,2.2)*1.9,Math.pow(_fog.b,2.2)*1.9);
+  BB.mat.uniforms.uFogColor.value.copy(_fog);BB.mat.uniforms.uFogDensity.value=fd;
+  const lit=1-.38*ov;
+  BB.mat.uniforms.uLit.value.setRGB(lerp(1,1,dawn)*lit,lerp(.99,.84,dawn)*lit,lerp(.97,.70,dawn)*lit);
+  BB.mat.uniforms.uShadow.value.setRGB(lerp(.50,.52,dawn)*(1-.42*ov),lerp(.55,.48,dawn)*(1-.42*ov),lerp(.63,.52,dawn)*(1-.42*ov));
+  const pl=lerp(1,.75,ov)*(1-.25*dawn);
+  for(const ps of allPointSets){ps.mat.uniforms.uTime.value=time;ps.mat.uniforms.uFogColor.value.copy(_fog);ps.mat.uniforms.uFogDensity.value=fd;ps.mat.uniforms.uLight.value=pl;}
+  rainMat.color.setScalar(lerp(1,.8,ov));ripMat.uniforms.uLight.value=pl;
+  water.material.uniforms.distortionScale.value=lerp(1.8,3.2,ov);
+  // clouds
+  c1.grow=S.c1Grow;c1.dark=S.c1Dark;c1.scale=S.c1Scale;c2.grow=S.c2Grow;c2.dark=S.c2Dark;c2.op=S.c2Op;
+  c1.drift.x=Math.sin(time*.03)*3;c2.drift.x=Math.sin(time*.025+1)*2;
+  for(const b of bgClouds){b.drift.x=(time*1.2)%80-40;b.op=1-ov*.7;b.dark=ov*.5;}
+  // freezing plane
+  fzPlane.position.y=freezeY;fzMat.uniforms.uOp.value=S.freezeVis*(freezeY>0&&freezeY<140?1:0);fzMat.uniforms.uTime.value=time;
+  // snow cover
+  if(Math.abs(S.snowLine-shownSnowLine)>.6&&time-lastSnowRecolor>.25){shownSnowLine=S.snowLine;recolor(shownSnowLine);lastSnowRecolor=time;}
+}
+
+/* ============================== main loop ============================== */
+const clock=new THREE.Clock();let time=0;let first=true;
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  const sc=innerHeight*renderer.getPixelRatio()/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));for(const ps of allPointSets)ps.mat.uniforms.uScale.value=sc;}
+addEventListener('resize',resize);resize();
+function frame(){
+  const dt=Math.min(clock.getDelta(),1/20);time+=dt;
+  if(mode==='learn'){stepT+=dt;const s=STEPS[stepIdx];if(s.update)s.update(stepT);$('progBar').style.width=(clamp(stepT/s.dur,0,1)*100)+'%';
+    if(auto&&stepT>s.dur){if(stepIdx<STEPS.length-1)goStep(stepIdx+1);else{auto=false;$('autoChk').checked=false;}}}
+  if(mode==='lab'){T.snowLine=S.precipC2>.15?clamp(freezeY+2,18,64):T.snowLine;updateLabReadout();}
+  updateEnv(dt,time);
+  updateCam(dt);controls.update();
+  dome.position.copy(camera.position);
+  // emission
+  const rc1=S.rainC1;accP.c1+=rc1*dt*900;
+  while(accP.c1>=1){accP.c1--;spawnP(c1.c.x-30*c1.scale,c1.c.x+30*c1.scale,c1.c.z-20*c1.scale,c1.c.z+20*c1.scale,c1.c.y-10,c1.c.y-6,false);}
+  accP.c2+=S.precipC2*dt*1100;
+  while(accP.c2>=1){accP.c2--;spawnP(c2.c.x-34,c2.c.x+30,c2.c.z-28,c2.c.z+26,C2_BASE-1,C2_BASE+3,T.precipIce>.5);}
+  updatePrecip(dt,time);updateSplash(dt);updateRipples(dt);updateMicro(dt,time);
+  updateHail(dt,time,T.hail>.5);updateUpdraft(dt,S.updraft);
+  BB.begin();for(const c of clouds)c.emit(time);updateVapour(dt,S.vapor);emitFog(time,S.groundFog);BB.end(camera);
+  water.material.uniforms.time.value+=dt*.6;
+  if(!$('thermo').classList.contains('hidden'))updateThermo();
+  drawInset(dt);updateLabels();updateAudio(time,clamp(S.rainC1+S.precipC2*(freezeY>40?1:.3),0,1));
+  renderer.render(scene,camera);
+  if(first){first=false;$('loading').classList.add('hide');}
+  requestAnimationFrame(frame);
+}
+// deep-link for testing: ?mode=learn&step=3&skip=1&t=8
+const qm=QS.get('mode');
+if(QS.get('skip')){$('intro').classList.add('hide');}
+goStep(+(QS.get('step')||0),false);{const s=STEPS[stepIdx];camera.position.set(...s.cam[0]);controls.target.set(...s.cam[1]);}
+if(qm)setMode(qm);
+if(QS.get('t')){const tt=+QS.get('t');for(const k in T)if(typeof T[k]==='number')S[k]=T[k];for(let i=0;i<tt*30;i++){time+=1/30;stepT+=1/30;const s=STEPS[stepIdx];if(mode==='learn'&&s.update)s.update(stepT);updateEnv(1/30,time);
+  const rc1=S.rainC1;accP.c1+=rc1/30*900;while(accP.c1>=1){accP.c1--;spawnP(c1.c.x-30*c1.scale,c1.c.x+30*c1.scale,c1.c.z-20*c1.scale,c1.c.z+20*c1.scale,c1.c.y-10,c1.c.y-6,false);}
+  accP.c2+=S.precipC2/30*1100;while(accP.c2>=1){accP.c2--;spawnP(c2.c.x-34,c2.c.x+30,c2.c.z-28,c2.c.z+26,C2_BASE-1,C2_BASE+3,T.precipIce>.5);}
+  updatePrecip(1/30,time);updateMicro(1/30,time);updateHail(1/30,time,T.hail>.5);updateVapour(1/30,S.vapor);}}
+frame();
+</script>
+</body>
+</html>
